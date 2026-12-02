@@ -10,6 +10,19 @@ silently.
 
 ## [Unreleased]
 
+### Changed
+
+- The repository moved from `github.com/kanywst/wimsey` to
+  [`github.com/dyokto/wimsey`](https://github.com/dyokto/wimsey). GitHub
+  redirects the old URLs, and the crates keep their names. The next release is
+  signed as `dyokto/wimsey`, so its cosign identity is
+  `https://github.com/dyokto/wimsey/.github/workflows/release.yml@refs/tags/<tag>`.
+  Releases up to and including v0.10.1 were signed as `kanywst/wimsey` and
+  verify against
+  `https://github.com/kanywst/wimsey/.github/workflows/release.yml@refs/tags/<tag>`;
+  `gh attestation verify` for those assets needs `--repo kanywst/wimsey`. See
+  [RELEASING.md](RELEASING.md#releases-signed-before-the-move).
+
 ## [0.10.1] - 2026-11-13
 
 A feature release with no breaking change: a new module and new
@@ -656,18 +669,18 @@ public API.
 - Project governance, security policy, contributing guide (DCO), and OpenSSF
   Scorecard automation.
 
-[Unreleased]: https://github.com/kanywst/wimsey/compare/v0.10.1...HEAD
-[0.10.1]: https://github.com/kanywst/wimsey/compare/v0.10.0...v0.10.1
-[0.10.0]: https://github.com/kanywst/wimsey/compare/v0.9.0...v0.10.0
-[0.9.0]: https://github.com/kanywst/wimsey/compare/v0.8.0...v0.9.0
-[0.8.0]: https://github.com/kanywst/wimsey/compare/v0.7.0...v0.8.0
-[0.7.0]: https://github.com/kanywst/wimsey/compare/v0.6.3...v0.7.0
-[0.6.3]: https://github.com/kanywst/wimsey/compare/v0.6.2...v0.6.3
-[0.6.2]: https://github.com/kanywst/wimsey/compare/v0.6.1...v0.6.2
-[0.6.1]: https://github.com/kanywst/wimsey/compare/v0.6.0...v0.6.1
-[0.6.0]: https://github.com/kanywst/wimsey/compare/v0.5.0...v0.6.0
-[0.5.0]: https://github.com/kanywst/wimsey/compare/v0.4.0...v0.5.0
-[0.4.0]: https://github.com/kanywst/wimsey/compare/v0.3.0...v0.4.0
-[0.3.0]: https://github.com/kanywst/wimsey/compare/v0.2.0...v0.3.0
-[0.2.0]: https://github.com/kanywst/wimsey/compare/v0.1.0...v0.2.0
-[0.1.0]: https://github.com/kanywst/wimsey/releases/tag/v0.1.0
+[Unreleased]: https://github.com/dyokto/wimsey/compare/v0.10.1...HEAD
+[0.10.1]: https://github.com/dyokto/wimsey/compare/v0.10.0...v0.10.1
+[0.10.0]: https://github.com/dyokto/wimsey/compare/v0.9.0...v0.10.0
+[0.9.0]: https://github.com/dyokto/wimsey/compare/v0.8.0...v0.9.0
+[0.8.0]: https://github.com/dyokto/wimsey/compare/v0.7.0...v0.8.0
+[0.7.0]: https://github.com/dyokto/wimsey/compare/v0.6.3...v0.7.0
+[0.6.3]: https://github.com/dyokto/wimsey/compare/v0.6.2...v0.6.3
+[0.6.2]: https://github.com/dyokto/wimsey/compare/v0.6.1...v0.6.2
+[0.6.1]: https://github.com/dyokto/wimsey/compare/v0.6.0...v0.6.1
+[0.6.0]: https://github.com/dyokto/wimsey/compare/v0.5.0...v0.6.0
+[0.5.0]: https://github.com/dyokto/wimsey/compare/v0.4.0...v0.5.0
+[0.4.0]: https://github.com/dyokto/wimsey/compare/v0.3.0...v0.4.0
+[0.3.0]: https://github.com/dyokto/wimsey/compare/v0.2.0...v0.3.0
+[0.2.0]: https://github.com/dyokto/wimsey/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/dyokto/wimsey/releases/tag/v0.1.0

@@ -39,18 +39,18 @@ detection is the recipient's job. It is also not an HTTP server: answering a
 rejected proof with `401` and `WWW-Authenticate: WPT` (`scheme::CHALLENGE`) is
 the HTTP stack's.
 
-Part of [`wimsey`](https://github.com/kanywst/wimsey), a vendor-neutral reference
+Part of [`wimsey`](https://github.com/dyokto/wimsey), a vendor-neutral reference
 implementation of the IETF [WIMSE](https://datatracker.ietf.org/wg/wimse/about/)
 workload-identity drafts, in Rust.
 
 > **Pre-alpha.** The specs are Internet-Drafts, not RFCs. This crate pins one
-> revision; see [`SPEC-MAP.md`](https://github.com/kanywst/wimsey/blob/main/SPEC-MAP.md)
+> revision; see [`SPEC-MAP.md`](https://github.com/dyokto/wimsey/blob/main/SPEC-MAP.md)
 > for the pin and for the requirements it does not yet meet.
 
 Signing is Ed25519 (RFC 8032, named `Ed25519` per RFC 9864) or ES256 with
 RFC 6979 nonces, both deterministic, so output is byte-for-byte reproducible.
 Time is injected rather than read from a clock, so verification is
 reproducible too. Cross-implementation test vectors live in
-[`conformance/`](https://github.com/kanywst/wimsey/tree/main/conformance).
+[`conformance/`](https://github.com/dyokto/wimsey/tree/main/conformance).
 
 Licensed under Apache-2.0.

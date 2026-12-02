@@ -29,13 +29,13 @@ The detailed coverage prose is kept under [What the short coverage lines stand f
 
 ### `draft-ietf-wimse-http-signature`
 
-The date was refreshed in [#309](https://github.com/ietf-wg-wimse/draft-ietf-wimse-s2s-protocol/pull/309), after re-verifying the coverage against the code. [#406](https://github.com/ietf-wg-wimse/draft-ietf-wimse-s2s-protocol/pull/406) refreshes it again for -08 and, at the editor's suggestion, names the draft version in `Coverage`. The text below is what #406 proposes.
+The date was refreshed in [#309](https://github.com/ietf-wg-wimse/draft-ietf-wimse-s2s-protocol/pull/309), after re-verifying the coverage against the code. [#406](https://github.com/ietf-wg-wimse/draft-ietf-wimse-s2s-protocol/pull/406) refreshed it again for -08 and, at the editor's suggestion, named the draft version in `Coverage`; it was merged on 2026-10-23. The text below is what #406 merged.
 
 ```markdown
 ## wimsey
 
 * Organization: independent
-* Implementation: <https://github.com/kanywst/wimsey>
+* Implementation: <https://github.com/dyokto/wimsey>
 * Maturity:
     * WIT + HTTP Message Signatures: alpha
 * Coverage: WIT, HTTP Message Signatures, signed responses as per version -08 of the draft
@@ -52,7 +52,7 @@ Note that this document's entries carry neither `License` nor `Last updated` —
 wimsey
 
 * Organization: independent
-* Implementation: <https://github.com/kanywst/wimsey>
+* Implementation: <https://github.com/dyokto/wimsey>
 * Maturity:
     * Workload Identity Token: alpha
     * Workload Identity Certificate: alpha
@@ -72,7 +72,7 @@ That is not always wanted. Adding the section to the WPT draft drew a preference
 ## wimsey
 
 * Organization: independent
-* Implementation: <https://github.com/kanywst/wimsey>
+* Implementation: <https://github.com/dyokto/wimsey>
 * Maturity:
     * Workload Proof Token: alpha, not for production
 * Coverage: Issuance and verification with the mandatory `aud`, `exp`, `jti`
@@ -96,7 +96,7 @@ That is not always wanted. Adding the section to the WPT draft drew a preference
 ## wimsey
 
 * Organization: independent
-* Implementation: <https://github.com/kanywst/wimsey>
+* Implementation: <https://github.com/dyokto/wimsey>
 * Maturity:
     * Workload Identity Certificate: alpha, not for production
 * Coverage: Issues and verifies a WIC carrying the identifier in a URI SAN,
@@ -121,7 +121,7 @@ This document will not get the section (see above). The entry is kept as the sou
 ## wimsey
 
 * Organization: independent
-* Implementation: <https://github.com/kanywst/wimsey>
+* Implementation: <https://github.com/dyokto/wimsey>
 * Maturity:
     * Workload Identifier: alpha, not for production
 * Coverage: Parses and validates both the `spiffe` scheme and the `wimse`
@@ -141,7 +141,7 @@ This document will not get the section (see above). The entry is kept as the sou
 
 The published entries compress this into a few words. `workload-creds` verified against the code on 2026-09-08; `http-signature` re-verified against -08 on 2026-10-22.
 
-**`http-signature` — "WIT, HTTP Message Signatures, signed responses".** The Section 3 profile of -08 for both requests and responses, with `Ed25519` and `ES256`. Requests: the mandatory covered components (`@method`, `@path`, `@query` and the listed headers, or `@method` and `@authority` on a `CONNECT`, which rejects `@path` and `@query`), `created`/`expires`/`nonce`/`tag`, `wimse-aud` matched by Simple String Comparison against any of the recipient's configured audiences, and rejection of the forbidden `keyid` and `alg` parameters. The WIMSE signature is selected by its `tag` rather than its label, alongside any signature an intermediary adds, and two carrying the tag are rejected. Responses: `@status`, `@method;req`/`@path;req`/`@query;req` (`@authority;req` for a `CONNECT`), `wimse-req-nonce` on every signed response, and a response profile in which `wimse-aud` is forbidden. `wimse-sign-response` serializes as a bare Boolean. Replay detection is left to the caller; the implementation checks that a `nonce` is present but does not remember the ones it has seen. Cross-implementation test vectors, whose negative cases each name the reason the input must be rejected, are published at <https://github.com/kanywst/wimsey/tree/main/conformance>; Yaron Sheffer ran the -07 (`wimse-conformance/v6`) vectors against his own RFC 9421 implementation and reported that they pass; the cases -08 added have not yet been run by another implementation.
+**`http-signature` — "WIT, HTTP Message Signatures, signed responses".** The Section 3 profile of -08 for both requests and responses, with `Ed25519` and `ES256`. Requests: the mandatory covered components (`@method`, `@path`, `@query` and the listed headers, or `@method` and `@authority` on a `CONNECT`, which rejects `@path` and `@query`), `created`/`expires`/`nonce`/`tag`, `wimse-aud` matched by Simple String Comparison against any of the recipient's configured audiences, and rejection of the forbidden `keyid` and `alg` parameters. The WIMSE signature is selected by its `tag` rather than its label, alongside any signature an intermediary adds, and two carrying the tag are rejected. Responses: `@status`, `@method;req`/`@path;req`/`@query;req` (`@authority;req` for a `CONNECT`), `wimse-req-nonce` on every signed response, and a response profile in which `wimse-aud` is forbidden. `wimse-sign-response` serializes as a bare Boolean. Replay detection is left to the caller; the implementation checks that a `nonce` is present but does not remember the ones it has seen. Cross-implementation test vectors, whose negative cases each name the reason the input must be rejected, are published at <https://github.com/dyokto/wimsey/tree/main/conformance>; Yaron Sheffer ran the -07 (`wimse-conformance/v6`) vectors against his own RFC 9421 implementation and reported that they pass; the cases -08 added have not yet been run by another implementation.
 
 **`workload-creds` — "WIT, Workload Identity Certificate".** WIT issuance and verification with the mandatory `sub`, `exp` and `cnf` claims, the optional `iss`, `iat` and `jti`, and the required `alg` member inside the `cnf` JWK, which is enforced as the algorithm the proof must use. Both `Ed25519` and `ES256`, in any combination — an Ed25519 issuer with an ES256 confirmation key is exercised by a conformance vector — with the deprecated `EdDSA` identifier still accepted. WIC issuance and verification with the identifier in a URI SAN, under either algorithm. Selecting the trust anchor from the trust domain of `sub` (Section 3) is left to the caller, which is recorded in `SPEC-MAP.md`; verification takes the issuer key as an argument, so anchor material can never be resolved from the token's own `iss`.
 
