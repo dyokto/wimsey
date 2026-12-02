@@ -36,7 +36,7 @@ exactly what a CNCF home protects.
 | Supply-chain: dependency review | Done | Dependabot + `cargo-deny` |
 | OpenSSF Scorecard | Done | `.github/workflows/scorecard.yml` |
 | OpenSSF Best Practices badge | To do | Register at bestpractices.dev and add the badge |
-| Vendor-neutral home | To do | Move from a personal namespace to a neutral org |
+| Vendor-neutral home | Done | Moved to the [dyokto](https://github.com/dyokto) org |
 | Multi-organization maintainers | To do | Recruit a second maintainer (biggest gap) |
 | Roadmap | Done | `ROADMAP.md` |
 | Release + versioning | To do | Cut a tagged `0.1.0` under SemVer |
@@ -47,8 +47,8 @@ exactly what a CNCF home protects.
    committer base. Recruit at least a second maintainer — the SPIFFE sig-spec,
    Defakto, Teleport and Cofide communities are natural places to ask — and get
    `wimsey` listed in the drafts' RFC 7942 implementation-status sections.
-2. **Personal namespace.** Move the repository to a neutral GitHub organization
-   before or as part of the donation.
+2. ~~**Personal namespace.**~~ Done: the repository moved to the
+   [dyokto](https://github.com/dyokto) GitHub organization.
 3. **No tagged release yet.** Cut `0.1.0` so there is a referenceable artifact.
 
 ## Draft application answers

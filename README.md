@@ -1,7 +1,7 @@
 # wimsey
 
-[![ci](https://github.com/kanywst/wimsey/actions/workflows/ci.yml/badge.svg)](https://github.com/kanywst/wimsey/actions/workflows/ci.yml)
-[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/kanywst/wimsey/badge)](https://scorecard.dev/viewer/?uri=github.com/kanywst/wimsey)
+[![ci](https://github.com/dyokto/wimsey/actions/workflows/ci.yml/badge.svg)](https://github.com/dyokto/wimsey/actions/workflows/ci.yml)
+[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/dyokto/wimsey/badge)](https://scorecard.dev/viewer/?uri=github.com/dyokto/wimsey)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 
 **A vendor-neutral reference implementation of the IETF

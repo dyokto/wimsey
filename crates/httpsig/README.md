@@ -35,17 +35,17 @@ response cannot be lifted onto a different request.
 
 With the profile off, the crate is a plain RFC 9421 implementation.
 
-Part of [`wimsey`](https://github.com/kanywst/wimsey), a vendor-neutral reference
+Part of [`wimsey`](https://github.com/dyokto/wimsey), a vendor-neutral reference
 implementation of the IETF [WIMSE](https://datatracker.ietf.org/wg/wimse/about/)
 workload-identity drafts, in Rust.
 
 > **Pre-alpha.** The specs are Internet-Drafts, not RFCs. This crate pins one
-> revision; see [`SPEC-MAP.md`](https://github.com/kanywst/wimsey/blob/main/SPEC-MAP.md)
+> revision; see [`SPEC-MAP.md`](https://github.com/dyokto/wimsey/blob/main/SPEC-MAP.md)
 > for the pin and for the requirements it does not yet meet.
 
 Signing is Ed25519 or ES256, both deterministic (ES256 through its
 RFC 6979 nonce), so output is byte-for-byte reproducible. Time is injected rather than read from a clock, so
 verification is reproducible too. Cross-implementation test vectors live in
-[`conformance/`](https://github.com/kanywst/wimsey/tree/main/conformance).
+[`conformance/`](https://github.com/dyokto/wimsey/tree/main/conformance).
 
 Licensed under Apache-2.0.

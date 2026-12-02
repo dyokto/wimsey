@@ -82,16 +82,17 @@ reviewed, since a stale status misleads more than a missing one.
 
 ## Phase 6 — CNCF Sandbox readiness
 
-- Move to a neutral org; finalise governance, maintainers and adopters.
+- Move to a neutral org (done: `dyokto/wimsey`); finalise governance,
+  maintainers and adopters.
 - OpenSSF Best Practices badge and Scorecard in CI.
 - Engage the WIMSE WG; get listed in the drafts' RFC 7942 implementation
   status sections.
 - File the CNCF Sandbox application.
 - **Gate:** Sandbox application submitted.
-- **Status: in progress.** Done: OpenSSF Scorecard in CI, and listed in the
-  Implementation Status sections of `http-signature` and `workload-creds`.
-  Open: neutral org, second maintainer, OpenSSF Best Practices badge, the
-  application itself.
+- **Status: in progress.** Done: OpenSSF Scorecard in CI, listed in the
+  Implementation Status sections of `http-signature` and `workload-creds`, and
+  moved to the neutral `dyokto` org. Open: second maintainer, OpenSSF Best
+  Practices badge, the application itself.
 
 ## Known risks
 

@@ -43,7 +43,7 @@ The three algorithm families a proof of possession may never use — `none`,
 symmetric, and encryption — are rejected as spec violations, distinct from an
 algorithm that is merely not implemented here.
 
-Part of [`wimsey`](https://github.com/kanywst/wimsey), a vendor-neutral reference
+Part of [`wimsey`](https://github.com/dyokto/wimsey), a vendor-neutral reference
 implementation of the IETF
 [WIMSE](https://datatracker.ietf.org/wg/wimse/about/) workload-identity drafts,
 in Rust.

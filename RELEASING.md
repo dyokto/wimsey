@@ -78,6 +78,17 @@ One thing to understand about a dispatched run: **the Sigstore identity follows 
 
 Signing is keyless, so there is no release key anywhere — the Sigstore certificate binds each signature to this repository's release workflow at the ref described above. Each asset gets a `<name>.sigstore.json` bundle holding its signature and certificate together, which is what cosign v4 wants; the separate `--output-signature`/`--output-certificate` pair is deprecated and silently ignored. The published notes carry the `cosign verify-blob` invocation with the identity that actually signed, so the verification instructions land on the page people actually download from — and match what they are verifying.
 
+### Releases signed before the move
+
+The repository moved from `kanywst/wimsey` to `dyokto/wimsey` after v0.10.1. The Sigstore identity and the build provenance name the repository the workflow ran in, so the two sets of releases verify differently:
+
+| Releases | cosign `--certificate-identity` | `gh attestation verify` |
+| --- | --- | --- |
+| up to and including v0.10.1 | `https://github.com/kanywst/wimsey/.github/workflows/release.yml@refs/tags/<tag>` | `--repo kanywst/wimsey` |
+| after v0.10.1 | `https://github.com/dyokto/wimsey/.github/workflows/release.yml@refs/tags/<tag>` | `--repo dyokto/wimsey` |
+
+The release notes of each version already name the identity it was signed under. GitHub redirects the old download URLs, but it does not rewrite the certificates, so an old asset checked against the new identity fails to verify.
+
 ## What is deliberately not automated
 
 **Version bumping and the changelog.** The obvious candidates are [release-please](https://github.com/googleapis/release-please) and [release-plz](https://release-plz.dev/), and both are a poor fit as things stand:
@@ -118,7 +129,7 @@ A partial upload is not the exception it sounds like: crates.io rate-limits the 
 So an interrupted release is finished by re-running the job, once the retry time in the `429` has passed:
 
 ```bash
-gh run rerun <run-id> -R kanywst/wimsey --failed
+gh run rerun <run-id> -R dyokto/wimsey --failed
 ```
 
 If the fix belongs in the workflow itself, dispatch instead — that runs the workflow from the default branch against the tag's tree, so the tag does not have to be moved:

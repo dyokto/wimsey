@@ -240,4 +240,4 @@ Keep generation deterministic: fixed key seeds, fixed timestamps, no randomness,
 
 ## Reporting a disagreement
 
-If your implementation disagrees with a vector, that is worth an issue either way — the vectors are as likely to be wrong as your code, and a disagreement is exactly the interop bug this directory exists to surface. Open one at <https://github.com/kanywst/wimsey/issues> with the vector `id`, the check that failed, and what your implementation produced instead.
+If your implementation disagrees with a vector, that is worth an issue either way — the vectors are as likely to be wrong as your code, and a disagreement is exactly the interop bug this directory exists to surface. Open one at <https://github.com/dyokto/wimsey/issues> with the vector `id`, the check that failed, and what your implementation produced instead.
