@@ -1,3 +1,5 @@
+<img src="https://raw.githubusercontent.com/dyokto/.github/main/assets/projects/wimsey.png" width="96" alt="wimsey">
+
 # wimsey
 
 [![ci](https://github.com/dyokto/wimsey/actions/workflows/ci.yml/badge.svg)](https://github.com/dyokto/wimsey/actions/workflows/ci.yml)
