@@ -86,6 +86,8 @@ The proof of possession is one of three interchangeable bindings:
 
 ## Quick start
 
+The [quick start](docs/quickstart.md) goes from install to one refused and one accepted proof, offline. Docs site: <https://dyokto.github.io/wimsey/>.
+
 The fastest way to see the whole trust chain is to run it:
 
 ```bash
@@ -143,6 +145,7 @@ experimental issuer with `cargo run -p wimsey-issuer`.
 
 ## Documentation
 
+- [Quick start](docs/quickstart.md) — install, then issue a WIT and see its proof refused and accepted.
 - [Roadmap](ROADMAP.md) — the phased plan toward CNCF Sandbox readiness.
 - [Spec map](SPEC-MAP.md) — the pinned IETF draft revisions per crate.
 - [CNCF Sandbox readiness](docs/cncf-sandbox.md) — criteria checklist and draft
