@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Sourced, hidden, at the start of demo/demo.tape: builds wimsey-demo into a
 # throwaway directory and puts it first on PATH. Its keys and clock are fixed
 # constants in crates/demo, so every run prints the same bytes. Build output
