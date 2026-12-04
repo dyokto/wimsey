@@ -21,6 +21,11 @@ any vendor can validate against.
 and
 [draft-ietf-wimse-http-signature-08](https://datatracker.ietf.org/doc/html/draft-ietf-wimse-http-signature-08#section-4.2).
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="demo/demo-dark.gif">
+  <img alt="wimsey-demo run end to end: service A gets a WIT and signs a request to service B; a middlebox that only adds a header is accepted, the same middlebox rewriting the path to /admin or swapping the body is rejected; the same identity then verifies as a WPT, where a replayed proof and a bearer token are refused, and over mTLS as a WIC, where an unrelated CA is refused" src="demo/demo-light.gif" width="800">
+</picture>
+
 > **Pre-alpha.** The specs are Internet-Drafts (no RFC yet) and `wimsey` pins
 > specific draft revisions in [`SPEC-MAP.md`](SPEC-MAP.md). Not production-ready.
 
