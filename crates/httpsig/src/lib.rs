@@ -28,8 +28,9 @@
 //!   (`@authority;req` in place of `@path;req` and `@query;req` on the signed
 //!   response). [`request_components`] and [`response_components`] switch on the
 //!   method, and the profile rejects a `CONNECT` covering what it forbids. The
-//!   `@authority` value is still the RFC 9421 one, so it can differ from the
-//!   target: a `CONNECT` to `host:443` received over TLS derives as `host`.
+//!   `@authority` value still follows RFC 9421 Section 2.2.3, so it can differ
+//!   from the target, which always carries a port; omitting a default port is
+//!   the caller's (see below).
 //! - `created`, `expires`, `nonce` and `tag` MUST all be present, with `tag`
 //!   equal to [`WIMSE_TAG`] and a tight `expires` window (minutes, not hours).
 //! - `wimse-aud` MUST be present on a request, naming the service the signature
