@@ -1,6 +1,6 @@
 //! `wimsey-httpsig` — the WIMSE HTTP Message Signatures transport binding.
 //!
-//! Target spec: `draft-ietf-wimse-http-signature-08`, a profile of RFC 9421.
+//! Target spec: `draft-ietf-wimse-http-signature-09`, a profile of RFC 9421.
 //! The calling workload signs the outgoing HTTP request — including the header
 //! that carries its WIT — with its proof-of-possession key, so an intermediary
 //! can read but not tamper with the covered components. The receiver recovers
@@ -27,7 +27,9 @@
 //!   `@method` and `@authority` instead and MUST NOT cover `@path` or `@query`
 //!   (`@authority;req` in place of `@path;req` and `@query;req` on the signed
 //!   response). [`request_components`] and [`response_components`] switch on the
-//!   method, and the profile rejects a `CONNECT` covering what it forbids.
+//!   method, and the profile rejects a `CONNECT` covering what it forbids. The
+//!   `@authority` value is still the RFC 9421 one, so it can differ from the
+//!   target: a `CONNECT` to `host:443` received over TLS derives as `host`.
 //! - `created`, `expires`, `nonce` and `tag` MUST all be present, with `tag`
 //!   equal to [`WIMSE_TAG`] and a tight `expires` window (minutes, not hours).
 //! - `wimse-aud` MUST be present on a request, naming the service the signature
@@ -57,7 +59,9 @@
 //! - Covering `content-digest` protects only the header string. To bind the
 //!   body, also call [`verify_content_digest`] over the received body.
 //! - `@authority` is lowercased but its default port is not stripped; pass a
-//!   normalized authority.
+//!   normalized authority. That includes a `CONNECT`, whose target always
+//!   carries a port: omit it when it is the default for the scheme the request
+//!   arrived over.
 //! - Response signing is supported: sign an [`HttpExchange`] rather than an
 //!   [`HttpRequest`] over [`response_components`], enforce
 //!   [`VerifyConfig::wimse_response_profile`], and check the returned nonce with

@@ -124,7 +124,9 @@ pub struct HttpRequest {
     pub method: String,
     /// The authority (`host[:port]`). It is lowercased for `@authority`, but the
     /// default port is not stripped (the scheme is not modeled), so the caller
-    /// must remove a default port (`:80`/`:443`) itself to interoperate.
+    /// must remove a default port (`:80`/`:443`) itself to interoperate. For a
+    /// `CONNECT` this is not the request target verbatim: the target always
+    /// carries a port, and a default one is still omitted here.
     pub authority: String,
     /// The absolute path; an empty path derives as `/`.
     pub path: String,

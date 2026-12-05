@@ -19,7 +19,7 @@ any vendor can validate against.
 `wimsey` is listed in the Implementation Status sections of
 [draft-ietf-wimse-workload-creds-03](https://datatracker.ietf.org/doc/html/draft-ietf-wimse-workload-creds-03#section-8)
 and
-[draft-ietf-wimse-http-signature-08](https://datatracker.ietf.org/doc/html/draft-ietf-wimse-http-signature-08#section-4.2).
+[draft-ietf-wimse-http-signature-09](https://datatracker.ietf.org/doc/html/draft-ietf-wimse-http-signature-09#section-4).
 
 > **Pre-alpha.** The specs are Internet-Drafts (no RFC yet) and `wimsey` pins
 > specific draft revisions in [`SPEC-MAP.md`](SPEC-MAP.md). Not production-ready.

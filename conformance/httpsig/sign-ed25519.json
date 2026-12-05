@@ -2,7 +2,7 @@
   "format": "wimse-conformance/v8",
   "suite": "httpsig",
   "id": "sign-ed25519",
-  "spec": "draft-ietf-wimse-http-signature-08",
+  "spec": "draft-ietf-wimse-http-signature-09",
   "description": "WIMSE HTTP Message Signature (RFC 9421, Ed25519) carrying a WIT, plus the inputs a verifier must reject",
   "pop_signing_key": {
     "alg": "Ed25519",

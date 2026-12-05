@@ -29,12 +29,12 @@
     {
       "suite": "httpsig",
       "path": "httpsig/sign-ed25519.json",
-      "spec": "draft-ietf-wimse-http-signature-08"
+      "spec": "draft-ietf-wimse-http-signature-09"
     },
     {
       "suite": "httpsig",
       "path": "httpsig/sign-es256.json",
-      "spec": "draft-ietf-wimse-http-signature-08"
+      "spec": "draft-ietf-wimse-http-signature-09"
     },
     {
       "suite": "mtls",

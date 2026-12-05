@@ -81,7 +81,7 @@ const RESPONSE_NONCE: &str = "abcd2222";
 
 const WIT_SPEC: &str = "draft-ietf-wimse-workload-creds-03";
 const WPT_SPEC: &str = "draft-ietf-wimse-wpt-02";
-const HTTPSIG_SPEC: &str = "draft-ietf-wimse-http-signature-08";
+const HTTPSIG_SPEC: &str = "draft-ietf-wimse-http-signature-09";
 
 /// Names a vector after what it covers and which algorithm it covers it with.
 fn vector_id(base: &str, algorithm: Algorithm) -> String {
@@ -898,7 +898,9 @@ fn httpsig_accepted(
     ]
 }
 
-/// The `host:port` a `CONNECT` asks a forward proxy to tunnel to.
+/// The `host:port` a `CONNECT` asks a forward proxy to tunnel to, sent to the
+/// proxy in cleartext: `:443` is not the default port for `http`, so it stays
+/// in `@authority` (RFC 9421 Section 2.2.3).
 const CONNECT_AUTHORITY: &str = "ledger.example:443";
 
 /// A `CONNECT` carrying the golden request's WIT.
