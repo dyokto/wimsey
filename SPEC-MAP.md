@@ -8,15 +8,15 @@ revision**. Bumping a pin is a deliberate, reviewed change.
 
 | Draft | Revision | Crate | Notes |
 | --- | --- | --- | --- |
-| `draft-ietf-wimse-arch` | -08 | — | Architecture; design guidance only |
+| `draft-ietf-wimse-arch` | -09 | — | Architecture; design guidance only. -09 adds how trust domains, issuers and trust anchors relate (§3.1.1); the relying-party side of that is a known divergence below |
 | `draft-ietf-wimse-identifier` | -04 | `wimsey-identifier` | URI scheme; `spiffe` and `wimse` |
 | `draft-ietf-wimse-workload-creds` | -03 | `wimsey-wit` | Defines WIT and WIC |
 | `draft-ietf-wimse-wpt` | -02 | `wimsey-wpt` | Workload Proof Token (DPoP-style PoP) |
 | `draft-ietf-wimse-http-signature` | -09 | `wimsey-httpsig` | Profile of RFC 9421 |
 | `draft-ietf-wimse-mutual-tls` | -03 | `wimsey-mtls` | mTLS binding, client cert = WIC |
-| `draft-ietf-wimse-workload-identity-practices` | -08 | — | Informational; with the IESG. -08 is editorial only for this workspace (AD feedback on deployment guidance) |
+| `draft-ietf-wimse-workload-identity-practices` | -09 | — | Informational; with the IESG. -09 is editorial only for this workspace (a proxy may perform proof of possession on the workload's behalf) |
 
-Every pin above is the current *published* revision as of 2026-11-08.
+Every pin above is the current *published* revision as of 2026-12-05.
 
 ## Drafts in progress upstream
 
@@ -55,7 +55,7 @@ the pinned drafts.
 | Trust-domain match on the TLS peer certificate | `mutual-tls` §3.2, §3.2.1 | Left to the caller: `wimsey-mtls::verify` returns the identifier and the caller compares it, since chain building and rustls wiring are out of scope. |
 | Chain building, `basicConstraints`, `keyUsage`, name constraints, revocation status | `mutual-tls` §3.2 | Not enforced. `verify` is a single-issuer model that checks the directly provided CA only; deployments needing full PKIX path validation should use a dedicated X.509 verifier. |
 | Rejecting a server whose certificate lacks the expected DNS-ID or IP-ID even when its Workload Identifier validates | `mutual-tls` §3.2.1 | Left to the caller: TLS server identity checks (RFC 9525) belong to the TLS stack, which this crate does not wire. |
-| Selecting the trust anchor from the `sub` trust domain | `workload-creds` §3 | Left to the caller: `wimsey_wit::verify` takes the issuer's verifying key as an argument, so mapping the trust domain of `sub` to its configured anchors — and picking the key within them, by `kid` where one is present — is the deployment's. This also means anchor material can never be resolved from the token's own `iss`, which -03 removed and §9.1 describes as an attack. Validating a credential only against the anchors of its own trust domain (§3, new in -03) is part of the same mapping. |
+| Selecting the trust anchor from the `sub` trust domain | `workload-creds` §3 | Left to the caller: `wimsey_wit::verify` takes the issuer's verifying key as an argument, so mapping the trust domain of `sub` to its configured anchors — and picking the key within them, by `kid` where one is present — is the deployment's. This also means anchor material can never be resolved from the token's own `iss`, which -03 removed and §9.1 describes as an attack. Validating a credential only against the anchors of its own trust domain (§3, new in -03) is part of the same mapping, which `arch` -09 §3.1.1 now requires of every relying party. |
 | Local policy on the peer's algorithm per trust domain | `http-signature` §3.1 | Partly left to the caller: `VerifyConfig::accepted_algorithms` rejects an algorithm outside the configured set, but choosing that set by the peer's trust domain is the deployment's. |
 | Rejecting an unsigned response the client required (`wimse-sign-response`) | `http-signature` §3.5 | Left to the caller: with no signature there is nothing to hand `verify`, so the client that set the parameter has to treat a missing `Signature` as a failure. |
 | Omitting a default port from `@authority`, including on a `CONNECT` | `http-signature` §3 | Left to the caller: `@authority` is lowercased, but the crate does not model the scheme, so it cannot tell a default port. -09 spells out that on a `CONNECT` the value follows RFC 9421 §2.2.3 and so can differ from the request target, which always carries the port; the caller passes the authority with the default port already removed. |

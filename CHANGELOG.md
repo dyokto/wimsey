@@ -22,6 +22,11 @@ silently.
   `SPEC-MAP.md` now say it applies to `CONNECT` too. The rest of -09 is
   editorial. The conformance vectors only change their `spec` field.
 
+- `SPEC-MAP.md` pins `draft-ietf-wimse-arch-09` and
+  `draft-ietf-wimse-workload-identity-practices-09`. Neither touches a crate:
+  `arch` -09 adds how trust domains, issuers and trust anchors relate, and
+  `practices` -09 lets a proxy perform proof of possession for a workload.
+
 - The repository moved from `github.com/kanywst/wimsey` to
   [`github.com/dyokto/wimsey`](https://github.com/dyokto/wimsey). GitHub
   redirects the old URLs, and the crates keep their names. The next release is
