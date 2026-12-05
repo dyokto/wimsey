@@ -10,7 +10,28 @@ silently.
 
 ## [Unreleased]
 
+## [0.10.2] - 2026-12-05
+
+The first release from `dyokto/wimsey`. No API change: the pins move to the
+-09 drafts without code changes, the crates.io metadata points at the new home,
+and the lockfile no longer carries an advisory. Every crate moves version in
+lockstep.
+
+### Security
+
+- `Cargo.lock` has `curve25519-dalek` 5.1.0, past RUSTSEC-2026-0620 (wrong
+  scalar multiplication results on the AVX-512 backend), and `pin-project-lite`
+  0.2.19 in place of the yanked 0.2.17. The 0.10.1 lockfile had 5.0.0, which
+  `cargo install wimsey-cli --locked` used. Only a build that enables the
+  AVX-512 backend (for example `-C target-cpu=native` on an AVX-512 machine) was
+  affected, where the worst case for `ed25519-dalek` is a valid signature
+  rejected. The release binaries are built without it. Library users resolve
+  their own lockfile.
+
 ### Changed
+
+- The crates' `homepage` is the docs site, <https://dyokto.github.io/wimsey/>,
+  and `repository` is `github.com/dyokto/wimsey`.
 
 - **`wimsey-httpsig` targets `draft-ietf-wimse-http-signature-09`**
   (submitted 2026-11-20). No code change. -09 lets a client sign with a
@@ -684,7 +705,8 @@ public API.
 - Project governance, security policy, contributing guide (DCO), and OpenSSF
   Scorecard automation.
 
-[Unreleased]: https://github.com/dyokto/wimsey/compare/v0.10.1...HEAD
+[Unreleased]: https://github.com/dyokto/wimsey/compare/v0.10.2...HEAD
+[0.10.2]: https://github.com/dyokto/wimsey/compare/v0.10.1...v0.10.2
 [0.10.1]: https://github.com/dyokto/wimsey/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/dyokto/wimsey/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/dyokto/wimsey/compare/v0.8.0...v0.9.0
