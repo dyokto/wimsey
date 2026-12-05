@@ -23,8 +23,8 @@ conformance/
   wit/issue-es256.json             draft-ietf-wimse-workload-creds-03
   wpt/proof-ed25519.json           draft-ietf-wimse-wpt-02
   wpt/proof-es256.json             draft-ietf-wimse-wpt-02
-  httpsig/sign-ed25519.json        draft-ietf-wimse-http-signature-08
-  httpsig/sign-es256.json          draft-ietf-wimse-http-signature-08
+  httpsig/sign-ed25519.json        draft-ietf-wimse-http-signature-09
+  httpsig/sign-es256.json          draft-ietf-wimse-http-signature-09
   mtls/wic-ed25519.json            draft-ietf-wimse-mutual-tls-03
   mtls/wic-es256.json              draft-ietf-wimse-mutual-tls-03
 ```

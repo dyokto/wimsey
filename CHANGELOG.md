@@ -12,6 +12,21 @@ silently.
 
 ### Changed
 
+- **`wimsey-httpsig` targets `draft-ietf-wimse-http-signature-09`**
+  (submitted 2026-11-20). No code change. -09 lets a client sign with a
+  server-generated `nonce` from `Accept-Signature` if it meets the entropy
+  requirement, which `sign` already allows by taking the nonce from the caller,
+  and states that a `CONNECT`'s `@authority` follows RFC 9421 Section 2.2.3, so
+  a default port in the request target is omitted from it. The crate does not
+  model the scheme and already left that to the caller; the crate docs and
+  `SPEC-MAP.md` now say it applies to `CONNECT` too. The rest of -09 is
+  editorial. The conformance vectors only change their `spec` field.
+
+- `SPEC-MAP.md` pins `draft-ietf-wimse-arch-09` and
+  `draft-ietf-wimse-workload-identity-practices-09`. Neither touches a crate:
+  `arch` -09 adds how trust domains, issuers and trust anchors relate, and
+  `practices` -09 lets a proxy perform proof of possession for a workload.
+
 - The repository moved from `github.com/kanywst/wimsey` to
   [`github.com/dyokto/wimsey`](https://github.com/dyokto/wimsey). GitHub
   redirects the old URLs, and the crates keep their names. The next release is

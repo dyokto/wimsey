@@ -268,7 +268,8 @@ pub fn check_response_profile(params: &SignatureParams) -> Result<(), HttpSigErr
 ///
 /// `CONNECT` is the exception. Its target is `host:port` with no path or query,
 /// so the draft has it cover `@method` and `@authority` instead, and forbids
-/// `@path` and `@query`.
+/// `@path` and `@query`. `@authority` keeps its RFC 9421 normalization, so a
+/// default port in the target is omitted from it.
 #[must_use]
 pub fn request_components(request: &HttpRequest) -> Vec<Component> {
     let mut components = if request.method == CONNECT {
@@ -2032,7 +2033,9 @@ mod tests {
         assert!(matches!(err, Err(HttpSigError::TooOld)));
     }
 
-    /// A `CONNECT` through a forward proxy: the target is `host:port`.
+    /// A `CONNECT` through a forward proxy: the target is `host:port`. It is
+    /// sent to the proxy in cleartext, so `:443` is not the scheme's default
+    /// port and stays in `@authority`.
     fn connect_request() -> HttpRequest {
         HttpRequest {
             method: "CONNECT".to_owned(),
