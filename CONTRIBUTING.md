@@ -26,6 +26,8 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace --all-targets
 ```
 
+If you change what `wimsey-demo` prints, re-render the README demo with `demo/render.sh` (needs vhs v0.12.1) and commit `demo/demo-dark.gif` and `demo/demo-light.gif`.
+
 ## Guidelines
 
 - One logical change per commit; keep refactors separate from behavior
