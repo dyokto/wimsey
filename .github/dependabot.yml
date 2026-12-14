@@ -19,6 +19,11 @@ updates:
       interval: weekly
     commit-message:
       prefix: "ci"
+    ignore:
+      # demo.yml pins vhs v0.12.1, which vhs-action v3 refuses (it needs vhs
+      # v2). Take the v3 bump together with moving the demos to vhs v2.
+      - dependency-name: "charmbracelet/vhs-action"
+        update-types: ["version-update:semver-major"]
     groups:
       actions-all:
         patterns:
