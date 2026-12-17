@@ -10,6 +10,13 @@ silently.
 
 ## [Unreleased]
 
+### Added
+
+- Conformance: an `unknown-critical-header` negative in the `wit` and `wpt`
+  vectors, a token validly signed under a header whose `crit` names an
+  extension the verifier does not understand (`unsupported_critical`, RFC 7515
+  section 4.1.11). The format stays `wimse-conformance/v8`.
+
 ## [0.10.2] - 2026-12-05
 
 The first release from `dyokto/wimsey`. No API change: the pins move to the
