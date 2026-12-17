@@ -68,6 +68,12 @@
       "proof": "eyJhbGciOiJFZDI1NTE5IiwidHlwIjoidGV4dC93cHQrand0In0.eyJhdWQiOiJodHRwczovL3dvcmtsb2FkLmV4YW1wbGUuY29tL3BhdGgiLCJleHAiOjE3MDAwMDAzMDAsImp0aSI6IjAxMjM0NTY3ODlhYmNkZWYiLCJ3dGgiOiI0NzhneVNBcVBDZThwZENBdXp0OFBaTkJsOEhRc2VjNkV3RVk1Rzlmd1hrIiwidHRoIjoid05xUEdUUzN2cDRaNTlzMklvd1FHeDJJeHBUREdjVk9zaGpqM3c1WXlNdyIsIm90aCI6eyJjdHgtdG9rZW4iOiIyTHpZME5IM1VKOXhsb0ZvaXZmQ2NGZUlEM1R2RXpiMVlqaDdua2pFb2dnIn19.2MJy6yspdaFSZRGy6JlKrQq61a8A-UBiG8A_H2tfj6vSS2S-CmskchUY8adLlWAyPi1dcFscFVhr6n4UW03fDA"
     },
     {
+      "id": "unknown-critical-header",
+      "description": "validly signed, but `crit` names an extension the verifier does not understand",
+      "expect": "unsupported_critical",
+      "proof": "eyJhbGciOiJFZDI1NTE5IiwiY3JpdCI6WyJ3aW1zZXktdGVzdC1leHQiXSwidHlwIjoid3B0K2p3dCIsIndpbXNleS10ZXN0LWV4dCI6dHJ1ZX0.eyJhdWQiOiJodHRwczovL3dvcmtsb2FkLmV4YW1wbGUuY29tL3BhdGgiLCJleHAiOjE3MDAwMDAzMDAsImp0aSI6IjAxMjM0NTY3ODlhYmNkZWYiLCJ3dGgiOiI0NzhneVNBcVBDZThwZENBdXp0OFBaTkJsOEhRc2VjNkV3RVk1Rzlmd1hrIiwidHRoIjoid05xUEdUUzN2cDRaNTlzMklvd1FHeDJJeHBUREdjVk9zaGpqM3c1WXlNdyIsIm90aCI6eyJjdHgtdG9rZW4iOiIyTHpZME5IM1VKOXhsb0ZvaXZmQ2NGZUlEM1R2RXpiMVlqaDdua2pFb2dnIn19.JPyc2U-Ewg1dVf-CkCrRltR6V4TJtcVCKD-oCGs0pcADTVQMYEPruTbkQ2y7cawRsGyIBnS5Lb3XRndhvcVDAg"
+    },
+    {
       "id": "tampered-payload",
       "description": "`jti` was altered after signing; the payload is still valid JSON",
       "expect": "invalid_signature",

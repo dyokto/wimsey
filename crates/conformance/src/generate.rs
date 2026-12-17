@@ -209,6 +209,19 @@ fn jws_header(typ: &str, key: &SigningKey, kid: Option<&str>) -> String {
     header.to_string()
 }
 
+/// [`jws_header`] plus a `crit` that names an extension no verifier defines,
+/// with that extension present as RFC 7515 section 4.1.11 requires.
+///
+/// Everything else matches the positive case's header, so the case fails on
+/// `crit` alone.
+fn crit_header(typ: &str, key: &SigningKey, kid: Option<&str>) -> String {
+    let mut header: serde_json::Value =
+        serde_json::from_str(&jws_header(typ, key, kid)).expect("header is JSON");
+    header["crit"] = serde_json::json!(["wimsey-test-ext"]);
+    header["wimsey-test-ext"] = serde_json::Value::from(true);
+    header.to_string()
+}
+
 /// Rewrites one claim value in a token's payload, leaving the signature alone.
 ///
 /// `from` and `to` must be the same length so the payload stays valid JSON: the
@@ -232,6 +245,21 @@ fn tamper_payload(token: &str, from: &str, to: &str) -> String {
 
     let tampered = URL_SAFE_NO_PAD.encode(decoded.replace(from, to));
     format!("{header}.{tampered}.{signature}")
+}
+
+fn wit_crit_negative(token: &str, kid: Option<&str>, issuer_key: &SigningKey) -> WitNegative {
+    WitNegative {
+        token: Some(resign_with_header(
+            token,
+            &crit_header("wit+jwt", issuer_key, kid),
+            issuer_key,
+        )),
+        ..wit_neg(
+            "unknown-critical-header",
+            "validly signed, but `crit` names an extension the verifier does not understand",
+            ErrorCode::UnsupportedCritical,
+        )
+    }
 }
 
 /// The inputs a WIT verifier must reject, given the positive case's token.
@@ -283,6 +311,7 @@ fn wit_negatives(
                 ErrorCode::WrongType,
             )
         },
+        wit_crit_negative(token, kid, issuer_key),
         WitNegative {
             token: Some(tamper_payload(token, "a1b2c3", "a1b2c4")),
             ..wit_neg(
@@ -441,6 +470,7 @@ fn wpt_negatives(
                 ErrorCode::WrongType,
             )
         },
+        wpt_crit_negative(proof, pop_key),
         WptNegative {
             proof: Some(tamper_payload(
                 proof,
@@ -501,6 +531,21 @@ fn stranger_proof_negative(claims: &WptClaims, pop_key: &SigningKey) -> WptNegat
             "signed-by-another-key",
             "validly signed, but by a key other than the one in the WIT's `cnf`",
             ErrorCode::InvalidSignature,
+        )
+    }
+}
+
+fn wpt_crit_negative(proof: &str, pop_key: &SigningKey) -> WptNegative {
+    WptNegative {
+        proof: Some(resign_with_header(
+            proof,
+            &crit_header("wpt+jwt", pop_key, None),
+            pop_key,
+        )),
+        ..wpt_neg(
+            "unknown-critical-header",
+            "validly signed, but `crit` names an extension the verifier does not understand",
+            ErrorCode::UnsupportedCritical,
         )
     }
 }
