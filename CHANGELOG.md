@@ -25,6 +25,7 @@ silently.
 ### Fixed
 
 - `wimsey-httpsig`: `sign`, `signature_base` and `verify` reject a component list that names one component twice, as RFC 9421 section 2.5 requires. They used to accept it. The httpsig vectors gain a `component-covered-twice` negative.
+- `wimsey-httpsig`: `sign` and `signature_base` refuse a string parameter that is not printable ASCII, with the new `HttpSigError::InvalidParameterValue`. They used to write it into `Signature-Input`, where RFC 8941 section 4.1.6 does not allow it.
 
 ## [0.10.2] - 2026-12-05
 

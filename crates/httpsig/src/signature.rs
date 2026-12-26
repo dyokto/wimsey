@@ -357,7 +357,12 @@ fn check_connect_components(
     Ok(())
 }
 
-fn sf_string(value: &str) -> String {
+/// Serializes the string parameter `name`, which RFC 8941 Section 4.1.6 limits
+/// to printable ASCII.
+fn sf_string(name: &'static str, value: &str) -> Result<String, HttpSigError> {
+    if !value.bytes().all(|b| matches!(b, b' '..=b'~')) {
+        return Err(HttpSigError::InvalidParameterValue(name));
+    }
     let mut out = String::with_capacity(value.len() + 2);
     out.push('"');
     for c in value.chars() {
@@ -367,10 +372,13 @@ fn sf_string(value: &str) -> String {
         out.push(c);
     }
     out.push('"');
-    out
+    Ok(out)
 }
 
-fn serialize_params_value(components: &[Component], params: &SignatureParams) -> String {
+fn serialize_params_value(
+    components: &[Component],
+    params: &SignatureParams,
+) -> Result<String, HttpSigError> {
     let inner = components
         .iter()
         .map(Component::quoted_id)
@@ -384,19 +392,19 @@ fn serialize_params_value(components: &[Component], params: &SignatureParams) ->
         let _ = write!(s, ";expires={expires}");
     }
     if let Some(keyid) = &params.keyid {
-        let _ = write!(s, ";keyid={}", sf_string(keyid));
+        let _ = write!(s, ";keyid={}", sf_string("keyid", keyid)?);
     }
     if let Some(alg) = &params.alg {
-        let _ = write!(s, ";alg={}", sf_string(alg));
+        let _ = write!(s, ";alg={}", sf_string("alg", alg)?);
     }
     if let Some(nonce) = &params.nonce {
-        let _ = write!(s, ";nonce={}", sf_string(nonce));
+        let _ = write!(s, ";nonce={}", sf_string("nonce", nonce)?);
     }
     if let Some(tag) = &params.tag {
-        let _ = write!(s, ";tag={}", sf_string(tag));
+        let _ = write!(s, ";tag={}", sf_string("tag", tag)?);
     }
     if let Some(aud) = &params.wimse_aud {
-        let _ = write!(s, ";wimse-aud={}", sf_string(aud));
+        let _ = write!(s, ";wimse-aud={}", sf_string("wimse-aud", aud)?);
     }
     if let Some(sign_response) = params.wimse_sign_response {
         // RFC 8941 Section 4.1.1.2: a Boolean `true` parameter MUST omit its
@@ -408,9 +416,13 @@ fn serialize_params_value(components: &[Component], params: &SignatureParams) ->
         }
     }
     if let Some(req_nonce) = &params.wimse_req_nonce {
-        let _ = write!(s, ";wimse-req-nonce={}", sf_string(req_nonce));
+        let _ = write!(
+            s,
+            ";wimse-req-nonce={}",
+            sf_string("wimse-req-nonce", req_nonce)?
+        );
     }
-    s
+    Ok(s)
 }
 
 fn signature_base_from_params_str(
@@ -454,14 +466,16 @@ fn signature_base_from_params_str(
 ///
 /// # Errors
 ///
-/// Returns [`HttpSigError::MissingComponent`] if a covered header is absent, or
-/// [`HttpSigError::Parse`] if a component is listed twice.
+/// Returns [`HttpSigError::MissingComponent`] if a covered header is absent,
+/// [`HttpSigError::Parse`] if a component is listed twice, or
+/// [`HttpSigError::InvalidParameterValue`] if a string parameter is not printable
+/// ASCII.
 pub fn signature_base(
     message: &impl ComponentSource,
     components: &[Component],
     params: &SignatureParams,
 ) -> Result<String, HttpSigError> {
-    let params_value = serialize_params_value(components, params);
+    let params_value = serialize_params_value(components, params)?;
     signature_base_from_params_str(message, components, &params_value)
 }
 
@@ -470,8 +484,10 @@ pub fn signature_base(
 ///
 /// # Errors
 ///
-/// Returns [`HttpSigError::MissingComponent`] if a covered header is absent, or
-/// [`HttpSigError::Parse`] if a component is listed twice.
+/// Returns [`HttpSigError::MissingComponent`] if a covered header is absent,
+/// [`HttpSigError::Parse`] if a component is listed twice, or
+/// [`HttpSigError::InvalidParameterValue`] if a string parameter is not printable
+/// ASCII.
 pub fn sign(
     message: &impl ComponentSource,
     components: &[Component],
@@ -479,7 +495,7 @@ pub fn sign(
     label: &str,
     signing_key: &SigningKey,
 ) -> Result<SignedSignature, HttpSigError> {
-    let params_value = serialize_params_value(components, params);
+    let params_value = serialize_params_value(components, params)?;
     let base = signature_base_from_params_str(message, components, &params_value)?;
     Ok(SignedSignature {
         signature_input: format!("{label}={params_value}"),
@@ -1937,6 +1953,23 @@ mod tests {
             &VerifyConfig::default(),
         );
         assert!(matches!(err, Err(HttpSigError::Parse(_))), "{err:?}");
+    }
+
+    // RFC 8941 Section 4.1.6: a String holds %x20-7e and nothing else.
+    #[test]
+    fn refuses_a_string_parameter_a_field_cannot_carry() {
+        let key = SigningKey::from_ed25519_seed(&[5u8; 32]);
+        let sign_with_nonce = |nonce: &str| {
+            let params = SignatureParams {
+                nonce: Some(nonce.to_owned()),
+                ..ed25519_params()
+            };
+            sign(&rfc_request(), &rfc_components(), &params, "sig1", &key)
+        };
+        for bad in ["caf\u{e9}", "a\u{1}b", "a\tb", "a\u{7f}", "a\r\nb"] {
+            assert!(sign_with_nonce(bad).is_err(), "{bad:?}");
+        }
+        assert!(sign_with_nonce(" !\"\\~").is_ok());
     }
 
     // `"@method"` and `"@method";req` name different values.
