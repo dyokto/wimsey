@@ -13,8 +13,8 @@ use base64::{
     Engine,
 };
 use wimsey_httpsig::{
-    content_digest_sha256, request_components, response_components, sign, Component, HttpExchange,
-    HttpRequest, HttpResponse, SignatureParams, WIMSE_TAG,
+    content_digest_sha256, request_components, response_components, sign, signature_base,
+    Component, HttpExchange, HttpRequest, HttpResponse, SignatureParams, WIMSE_TAG,
 };
 use wimsey_identifier::WorkloadIdentifier;
 use wimsey_jose::{Algorithm, Jwk as JoseJwk, PrivateJwk, SigningKey};
@@ -1516,6 +1516,41 @@ fn stranger_request_negative(
     }
 }
 
+/// A valid signature over a component list that names `@method` twice.
+///
+/// `sign` refuses such a list, so the base is written out here: the positive
+/// case's, with the repeated component added at the end.
+fn repeated_component_negative(
+    request: &HttpRequest,
+    components: &[Component],
+    params: &SignatureParams,
+    pop_key: &SigningKey,
+) -> HttpSigNegative {
+    let base = signature_base(request, components, params).expect("the fixed request has a base");
+    let method = Component::Method.quoted_id();
+    let (lines, signature_params) = base
+        .split_once("\"@signature-params\": ")
+        .expect("a base ends with the signature parameters");
+    let signature_params = signature_params.replacen(')', &format!(" {method})"), 1);
+    let base = format!(
+        "{lines}{method}: {}\n\"@signature-params\": {signature_params}",
+        request.method
+    );
+    HttpSigNegative {
+        signature_input: Some(format!("wimse={signature_params}")),
+        signature: Some(format!(
+            "wimse=:{}:",
+            STANDARD.encode(pop_key.sign(base.as_bytes()))
+        )),
+        ..httpsig_neg(
+            "component-covered-twice",
+            "validly signed, but the component list names `@method` twice, which RFC 9421 \
+             section 2.5 makes an error",
+            ErrorCode::ParseError,
+        )
+    }
+}
+
 /// The cases where something the signature covers changed after signing.
 fn httpsig_altered_negatives(
     signed_request: &VectorRequest,
@@ -1638,6 +1673,7 @@ fn httpsig_negatives(
         },
         connect_request_negative(request, params, pop_key),
         stranger_request_negative(request, components, params, pop_key),
+        repeated_component_negative(request, components, params, pop_key),
         HttpSigNegative {
             verify_now: Some(IAT - 1),
             ..httpsig_neg(
