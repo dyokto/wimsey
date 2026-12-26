@@ -17,14 +17,19 @@ silently.
   extension the verifier does not understand (`unsupported_critical`, RFC 7515
   section 4.1.11).
 - Conformance: negatives for a WIT signed by another trust domain's issuer and for an unknown trust domain; a WPT forwarded beside the next hop's WIT and one presented to another path; and an expired signature, a rewritten method and an added query for httpsig.
+- Conformance: the `Authorization` field that carries a WPT. The `wpt` vectors accept a lowercase scheme name and reject a request with no field, with a second one, with the `Bearer` scheme, and with no proof after `WPT`. Four error codes are new: `missing_credentials`, `multiple_authorization_fields`, `wrong_scheme` and `malformed_credentials`.
 - Conformance: an `unknown-critical-extension` negative in the `mtls` vectors, and `negative-integer-in-signature` in the ES256 one.
 
 ### Changed
 
-- **Conformance format `wimse-conformance/v9`.** The `wit` negatives gained `trust_anchors`, the `wpt` ones `undecided` and `also_expect`, and every `wpt` negative takes the key from the WIT it presents. `unsupported_critical` now covers a certificate extension as well.
+- **Conformance format `wimse-conformance/v9`.** The `wit` negatives gained `trust_anchors`, the `wpt` ones `undecided`, `also_expect` and `authorization`, the `wpt` accepted cases `authorization`, and every `wpt` negative takes the key from the WIT it presents. `unsupported_critical` now covers a certificate extension as well.
 
 ### Fixed
 
+- `wimsey-httpsig`: `sign`, `signature_base` and `verify` reject a component list that names one component twice, as RFC 9421 section 2.5 requires. They used to accept it. The httpsig vectors gain a `component-covered-twice` negative.
+- `wimsey-httpsig`: `sign` and `signature_base` refuse a string parameter that is not printable ASCII, with the new `HttpSigError::InvalidParameterValue`. They used to write it into `Signature-Input`, where RFC 8941 section 4.1.6 does not allow it.
+- `wimsey httpsig`: `--query` drops one leading `?` instead of all of them, so `??a=1` no longer signs and verifies as `?a=1`.
+- `wimsey httpsig sign --help` no longer says that `--aud` has a default. The option is required.
 - `wimsey-mtls`: `verify` rejects an ECDSA signature whose `r` or `s` is encoded as a negative INTEGER. It used to read the value as positive, so a signed certificate had a second encoding that also verified.
 - `wimsey-mtls`: `verify` rejects a WIC with a critical extension it does not know, as RFC 5280 section 4.2 requires, with the new `MtlsError::UnsupportedCriticalExtension`. It used to ignore the extension.
 

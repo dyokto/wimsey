@@ -20,7 +20,10 @@ use wimsey_identifier::WorkloadIdentifier;
 use wimsey_jose::{Jwk, PrivateJwk, SigningKey};
 use wimsey_mtls::{verify as verify_mtls, WorkloadCa};
 use wimsey_wit::{issue as issue_wit, verify as verify_wit, Validation as WitValidation};
-use wimsey_wpt::{issue as issue_wpt, verify as verify_wpt, wit_thumbprint, Validation};
+use wimsey_wpt::{
+    issue as issue_wpt, scheme::from_request, verify as verify_wpt, wit_thumbprint, Validation,
+    WptError,
+};
 
 use crate::vectors::{
     ErrorCode, Header, HttpSigVector, IdentifierVector, Manifest, MtlsVector, VectorRequest,
@@ -499,6 +502,18 @@ fn wpt_validation<'a>(
     validation
 }
 
+/// The proof a case presents: out of its `Authorization` fields when it records
+/// them, otherwise the recorded one.
+fn presented_proof<'a>(
+    authorization: Option<&'a [String]>,
+    recorded: &'a str,
+) -> Result<&'a str, WptError> {
+    match authorization {
+        Some(fields) => from_request(fields.iter().map(String::as_str)),
+        None => Ok(recorded),
+    }
+}
+
 /// Runs the WPT vector: reproducibility, the full WIT-to-WPT flow, and every
 /// rejection.
 pub fn run_wpt(vector: &WptVector, report: &mut Report) {
@@ -581,7 +596,8 @@ pub fn run_wpt(vector: &WptVector, report: &mut Report) {
                 vector.txn_token.as_deref(),
                 &vector.other_tokens,
             );
-            let verified = verify_wpt(proof, &verified_wit.pop_key, &validation)
+            let verified = presented_proof(case.authorization.as_deref(), proof)
+                .and_then(|proof| verify_wpt(proof, &verified_wit.pop_key, &validation))
                 .map_err(|e| format!("must still verify, but was rejected: {e}"))?;
             if &verified.claims == expected {
                 Ok(())
@@ -614,7 +630,8 @@ fn run_wpt_negatives(vector: &WptVector, name: &str, report: &mut Report) {
             let verified_wit = verify_wit(wit, &issuer, &WitValidation::at(vector.verify_now))
                 .map_err(|e| format!("the presented WIT did not verify: {e}"))?;
             let validation = wpt_validation(now, audience, wit, txn_token, other_tokens);
-            let actual = verify_wpt(proof, &verified_wit.pop_key, &validation)
+            let actual = presented_proof(case.authorization.as_deref(), proof)
+                .and_then(|proof| verify_wpt(proof, &verified_wit.pop_key, &validation))
                 .map(|_| ())
                 .map_err(|e| ErrorCode::from(&e));
             match actual {

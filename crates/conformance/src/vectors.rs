@@ -40,9 +40,10 @@ use wimsey_wpt::{WptClaims, WptError};
 ///
 /// v8 gave the wit and wpt vectors an `accepted` array as well.
 ///
-/// v9 added `trust_anchors` to the wit negatives and `undecided` to the wpt
-/// ones, takes the key of every wpt negative from its WIT, and uses
-/// `unsupported_critical` for a certificate extension as well. The
+/// v9 added `trust_anchors` to the wit negatives, `undecided` to the wpt ones
+/// and `authorization` to the wpt cases on either side, takes the key of every
+/// wpt negative from its WIT, and uses `unsupported_critical` for a certificate
+/// extension as well. The
 /// `conformance/README.md` versioning notes cover v6 to v9 in full.
 pub const FORMAT: &str = "wimse-conformance/v9";
 
@@ -133,6 +134,14 @@ pub enum ErrorCode {
     OtherTokenBindingMismatch,
     /// The proof's remaining lifetime exceeded the verifier's maximum.
     LifetimeTooLong,
+    /// The request carries no `Authorization` field.
+    MissingCredentials,
+    /// The request carries more than one `Authorization` field.
+    MultipleAuthorizationFields,
+    /// The `Authorization` credentials use a scheme other than `WPT`.
+    WrongScheme,
+    /// The credentials use the `WPT` scheme but carry no single `token68`.
+    MalformedCredentials,
     /// A covered component was absent from the message.
     MissingComponent,
     /// A component identifier was not supported.
@@ -308,6 +317,10 @@ impl From<&WptError> for ErrorCode {
             WptError::TxnTokenBindingMismatch => Self::TxnTokenBindingMismatch,
             WptError::OtherTokenBindingMismatch { .. } => Self::OtherTokenBindingMismatch,
             WptError::LifetimeTooLong => Self::LifetimeTooLong,
+            WptError::MissingCredentials => Self::MissingCredentials,
+            WptError::MultipleAuthorizationFields => Self::MultipleAuthorizationFields,
+            WptError::WrongScheme { .. } => Self::WrongScheme,
+            WptError::MalformedCredentials => Self::MalformedCredentials,
             _ => Self::Unmapped,
         }
     }
@@ -475,6 +488,10 @@ pub struct WptAccepted {
     /// replaced, since the proof's `wth` then names the other WIT.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub claims: Option<WptClaims>,
+    /// The request's `Authorization` field values, as in
+    /// [`WptNegative::authorization`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub authorization: Option<Vec<String>>,
 }
 
 /// A WPT verification input that must fail, and the reason it must fail with.
@@ -511,6 +528,11 @@ pub struct WptNegative {
     /// presents none, which is distinct from omitting the field.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub other_tokens: Option<BTreeMap<String, String>>,
+    /// Every `Authorization` field value the request carries, in order. When
+    /// present, the proof is taken out of these instead of from `proof`; an
+    /// empty array is a request without the field.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub authorization: Option<Vec<String>>,
     /// Other reasons that are equally correct, when the input breaks more than
     /// one rule and the draft sets no order between them.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

@@ -32,6 +32,10 @@ pub enum HttpSigError {
     /// signature base.
     #[error("component `{0}` has a value containing CR or LF")]
     InvalidComponentValue(String),
+    /// A string signature parameter held a character outside printable ASCII,
+    /// which RFC 8941 cannot serialize. Only returned when building a signature.
+    #[error("signature parameter `{0}` must be printable ASCII")]
+    InvalidParameterValue(&'static str),
     /// A component required by the verifier was not covered by the signature.
     #[error("required component `{0}` is not covered by the signature")]
     MissingRequiredComponent(String),
