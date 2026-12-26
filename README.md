@@ -115,6 +115,18 @@ The proof of possession is one of three interchangeable bindings:
 | `wimsey-demo` | End-to-end demo: two services and a middlebox | none |
 | `wimsey-issuer` | Experimental HTTP issuer | none |
 
+## Draft versions covered
+
+The [conformance vectors](conformance/README.md) are generated against these revisions, which are also the ones the crates implement:
+
+| Suite | Draft |
+| --- | --- |
+| `identifier` | `draft-ietf-wimse-identifier-04` |
+| `wit` | `draft-ietf-wimse-workload-creds-03` |
+| `wpt` | `draft-ietf-wimse-wpt-02` |
+| `httpsig` | `draft-ietf-wimse-http-signature-09` |
+| `mtls` | `draft-ietf-wimse-mutual-tls-03` |
+
 ## Documentation
 
 - [Quick start](docs/quickstart.md): install, then issue a WIT and see its proof refused and accepted.

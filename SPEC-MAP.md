@@ -81,6 +81,6 @@ related.
 ## Bumping a pin
 
 1. Read the diff between the current and target revision of the draft.
-2. Update the affected crate(s) and their conformance vectors.
-3. Update the revision in this file and in the crate's module docs.
+2. Update the affected crate(s). For every MUST the diff adds, changes or removes, add or update the conformance vector in the same pull request, and check whether a case marked `undecided` is now settled.
+3. Update the revision in this file, in the crate's module docs, in the vector generator, in the `README.md` table and in the layout list of `conformance/README.md`. A test fails when the last three disagree with this file.
 4. Note the change in the changelog and the PR description.
