@@ -25,6 +25,7 @@ silently.
 ### Security
 
 - `wimsey-mtls`: `verify` rejects an ECDSA signature whose `r` or `s` is encoded as a negative INTEGER. It used to read the value as positive, so a signed certificate had a second encoding that also verified.
+- `wimsey-mtls`: `verify` rejects a WIC with a critical extension it does not know, as RFC 5280 section 4.2 requires, with the new `MtlsError::UnsupportedCriticalExtension`. It used to ignore the extension.
 
 ## [0.10.2] - 2026-12-05
 

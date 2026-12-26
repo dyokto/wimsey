@@ -33,9 +33,11 @@
 //! # Scope and limitations
 //!
 //! [`verify`] checks that the WIC is signed by the *directly provided* CA, is
-//! within its validity window, and carries a URI SAN. It is a
+//! within its validity window, has no critical extension the crate does not
+//! know, and carries a URI SAN. It is a
 //! single-issuer trust model: it does not build or validate a chain, and does
-//! not yet enforce `basicConstraints`, `keyUsage` or name constraints, and it
+//! not yet enforce `basicConstraints`, `keyUsage`, `extKeyUsage` or the CA's
+//! name constraints, and it
 //! does not check revocation status. Callers needing the RFC 5280 Section 6
 //! path validation and revocation check Section 3.2 of the draft requires
 //! should use a dedicated X.509 verifier. Matching the peer's trust domain,

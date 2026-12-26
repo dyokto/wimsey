@@ -12,6 +12,8 @@ use x509_parser::certificate::X509Certificate;
 use x509_parser::extensions::GeneralName;
 use x509_parser::oid_registry::{
     OID_KEY_TYPE_EC_PUBLIC_KEY, OID_SIG_ECDSA_WITH_SHA256, OID_SIG_ED25519,
+    OID_X509_EXT_BASIC_CONSTRAINTS, OID_X509_EXT_EXTENDED_KEY_USAGE, OID_X509_EXT_KEY_USAGE,
+    OID_X509_EXT_SUBJECT_ALT_NAME,
 };
 use x509_parser::prelude::FromDer;
 use x509_parser::time::ASN1Time;
@@ -413,13 +415,14 @@ pub fn workload_identifier(wic_der: &[u8]) -> Result<WorkloadIdentifier, MtlsErr
 /// own key rather than by the certificate's claim, so a certificate cannot name
 /// one algorithm and be checked under another. Beyond that it checks the CA
 /// signature over the tbsCertificate, that both the CA and leaf are within
-/// their validity windows, and that the leaf carries exactly one URI SAN.
+/// their validity windows, that the leaf has no critical extension this crate
+/// does not know, and that it carries exactly one URI SAN.
 ///
 /// # Errors
 ///
 /// Returns the corresponding [`MtlsError`] for a parse failure, a wrong
-/// algorithm or key, a bad signature, an out-of-window certificate, or a
-/// missing / invalid identifier.
+/// algorithm or key, a bad signature, an out-of-window certificate, an unknown
+/// critical extension, or a missing / invalid identifier.
 pub fn verify(wic_der: &[u8], ca_der: &[u8], now: u64) -> Result<WorkloadIdentifier, MtlsError> {
     let (rest_wic, leaf) = X509Certificate::from_der(wic_der).map_err(|_| MtlsError::Parse)?;
     let (rest_ca, ca) = X509Certificate::from_der(ca_der).map_err(|_| MtlsError::Parse)?;
@@ -488,7 +491,32 @@ pub fn verify(wic_der: &[u8], ca_der: &[u8], now: u64) -> Result<WorkloadIdentif
         return Err(MtlsError::NotValid);
     }
 
+    check_critical_extensions(&leaf)?;
     uri_san(&leaf)
+}
+
+/// Refuses a leaf with a critical extension this crate does not know, as RFC
+/// 5280 Section 4.2 requires.
+///
+/// Of the four it knows, only the SAN is acted on. The other three are routine
+/// on a leaf and enforcing them is the caller's (`SPEC-MAP.md`).
+fn check_critical_extensions(leaf: &X509Certificate) -> Result<(), MtlsError> {
+    let known = [
+        OID_X509_EXT_SUBJECT_ALT_NAME,
+        OID_X509_EXT_BASIC_CONSTRAINTS,
+        OID_X509_EXT_KEY_USAGE,
+        OID_X509_EXT_EXTENDED_KEY_USAGE,
+    ];
+    match leaf
+        .extensions()
+        .iter()
+        .find(|e| e.critical && !known.contains(&e.oid))
+    {
+        Some(extension) => Err(MtlsError::UnsupportedCriticalExtension(
+            extension.oid.to_id_string(),
+        )),
+        None => Ok(()),
+    }
 }
 
 fn uri_san(cert: &X509Certificate) -> Result<WorkloadIdentifier, MtlsError> {
@@ -843,6 +871,59 @@ mod tests {
         let ca = ca();
         let err = workload_identifier(ca.certificate_der());
         assert!(matches!(err, Err(MtlsError::MissingIdentifier)));
+    }
+
+    /// A WIC carrying one more extension, with the given OID and criticality.
+    fn issue_with_extension(ca: &WorkloadCa, oid: &[u64], critical: bool) -> Vec<u8> {
+        let mut params = rcgen::CertificateParams::new(Vec::new()).unwrap();
+        params.subject_alt_names = vec![rcgen::SanType::URI(id().as_str().try_into().unwrap())];
+        params.not_before = super::to_time(NBF).unwrap();
+        params.not_after = super::to_time(NAF).unwrap();
+        // The content is an ASN.1 NULL.
+        let mut extension = rcgen::CustomExtension::from_oid_content(oid, vec![0x05, 0x00]);
+        extension.set_criticality(critical);
+        params.custom_extensions = vec![extension];
+        let spki = super::spki(&workload_key().verifying_key()).unwrap();
+        params.signed_by(&spki, &ca.issuer).unwrap().der().to_vec()
+    }
+
+    // RFC 5280 Section 4.2.
+    #[test]
+    fn rejects_an_unknown_critical_extension() {
+        const UNKNOWN: &[u64] = &[1, 3, 6, 1, 4, 1, 99_999, 1];
+        let ca = ca();
+        let critical = issue_with_extension(&ca, UNKNOWN, true);
+        let err = verify(&critical, ca.certificate_der(), NBF + 100);
+        assert!(
+            matches!(err, Err(MtlsError::UnsupportedCriticalExtension(_))),
+            "{err:?}"
+        );
+        // A non-critical one is ignored.
+        let ignorable = issue_with_extension(&ca, UNKNOWN, false);
+        assert!(verify(&ignorable, ca.certificate_der(), NBF + 100).is_ok());
+    }
+
+    // X.509-SVID leaves mark `keyUsage` critical, so that has to keep working.
+    #[test]
+    fn accepts_the_critical_extensions_a_leaf_normally_carries() {
+        let ca = ca();
+        let mut params = rcgen::CertificateParams::new(Vec::new()).unwrap();
+        // An empty subject makes rcgen mark the SAN critical (RFC 5280 Section
+        // 4.2.1.6).
+        params.distinguished_name = rcgen::DistinguishedName::new();
+        params.subject_alt_names = vec![rcgen::SanType::URI(id().as_str().try_into().unwrap())];
+        params.is_ca = rcgen::IsCa::ExplicitNoCa;
+        params.key_usages = vec![rcgen::KeyUsagePurpose::DigitalSignature];
+        params.not_before = super::to_time(NBF).unwrap();
+        params.not_after = super::to_time(NAF).unwrap();
+        let spki = super::spki(&workload_key().verifying_key()).unwrap();
+        let wic = params.signed_by(&spki, &ca.issuer).unwrap();
+        let critical = {
+            let (_, cert) = X509Certificate::from_der(wic.der()).unwrap();
+            cert.extensions().iter().filter(|e| e.critical).count()
+        };
+        assert!(critical >= 2, "{critical} critical extensions");
+        assert!(verify(wic.der(), ca.certificate_der(), NBF + 100).is_ok());
     }
 
     #[test]
