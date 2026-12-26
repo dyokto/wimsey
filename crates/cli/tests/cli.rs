@@ -493,3 +493,38 @@ fn httpsig_verify_rejects_a_smuggled_wit_header() {
     ]);
     assert!(!output.status.success());
 }
+
+/// The `Signature-Input` and `Signature` lines for a bodyless request to
+/// `/search` with `query`.
+fn sign_query(pop: &Path, query: &str) -> String {
+    stdout(&wimsey(&[
+        "httpsig",
+        "sign",
+        "--pop-key",
+        pop.to_str().unwrap(),
+        "--authority",
+        "service.example",
+        "--path",
+        "/search",
+        "--query",
+        query,
+        "--aud",
+        "https://service.example/search",
+        "--nonce",
+        "abcd1111",
+        "--created",
+        "1700000000",
+    ]))
+}
+
+/// One leading `?` is the delimiter. A second one is part of the query:
+/// `/search??a=1` and `/search?a=1` are different requests.
+#[test]
+fn httpsig_strips_only_the_query_delimiter() {
+    let pop = dir().join("pop_hsq.jwk");
+    generate_key(POP_SEED, &pop);
+
+    let plain = sign_query(&pop, "a=1");
+    assert_eq!(sign_query(&pop, "?a=1"), plain);
+    assert_ne!(sign_query(&pop, "??a=1"), plain);
+}

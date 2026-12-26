@@ -300,7 +300,10 @@ fn build_request(
         method: checked_method(method)?,
         authority: checked_authority(authority)?,
         path: checked_path(path)?,
-        query: query.map(|q| q.trim().trim_start_matches('?').to_owned()),
+        query: query.map(|q| {
+            let q = q.trim();
+            q.strip_prefix('?').unwrap_or(q).to_owned()
+        }),
         headers,
     })
 }
