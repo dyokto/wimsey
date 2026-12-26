@@ -23,6 +23,10 @@ pub enum MtlsError {
     /// The certificate is not valid at the given time.
     #[error("certificate is not valid at the given time")]
     NotValid,
+    /// The certificate marks an extension critical that this crate does not
+    /// know (RFC 5280 Section 4.2).
+    #[error("unsupported critical certificate extension {0}")]
+    UnsupportedCriticalExtension(String),
     /// The certificate carries no URI SAN workload identifier.
     #[error("certificate has no URI SAN workload identifier")]
     MissingIdentifier,

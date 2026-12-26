@@ -41,8 +41,9 @@ use wimsey_wpt::{WptClaims, WptError};
 /// v8 gave the wit and wpt vectors an `accepted` array as well.
 ///
 /// v9 added `trust_anchors` to the wit negatives, `undecided` to the wpt ones
-/// and `authorization` to the wpt cases on either side, and takes the key of
-/// every wpt negative from its WIT. The
+/// and `authorization` to the wpt cases on either side, takes the key of every
+/// wpt negative from its WIT, and uses `unsupported_critical` for a certificate
+/// extension as well. The
 /// `conformance/README.md` versioning notes cover v6 to v9 in full.
 pub const FORMAT: &str = "wimse-conformance/v9";
 
@@ -98,7 +99,7 @@ pub enum ErrorCode {
     MalformedToken,
     /// The input exceeded the accepted maximum size.
     TokenTooLong,
-    /// A critical JOSE header extension was not understood.
+    /// A critical JOSE header or certificate extension was not understood.
     UnsupportedCritical,
     /// A Base64 or JSON component could not be decoded.
     InvalidEncoding,
@@ -290,6 +291,7 @@ impl From<&MtlsError> for ErrorCode {
             MtlsError::InvalidKey => Self::InvalidKey,
             MtlsError::InvalidSignature => Self::InvalidSignature,
             MtlsError::NotValid => Self::CertificateNotValid,
+            MtlsError::UnsupportedCriticalExtension(_) => Self::UnsupportedCritical,
             MtlsError::MissingIdentifier => Self::MissingIdentifier,
             MtlsError::MultipleIdentifiers => Self::MultipleIdentifiers,
             MtlsError::Identifier(e) => Self::from(e),

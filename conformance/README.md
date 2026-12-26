@@ -58,7 +58,7 @@ Every file, including the manifest, carries a `format` field:
 
 **v8 gave the `wit` and `wpt` vectors an `accepted` array**, as v3 did for httpsig. Each entry is an input that differs from the positive case and MUST still verify to the recorded claims: today, a token re-signed with `typ` spelled `application/wit+jwt` or in another case, which convey the same media type. The Ed25519 files also carry the deprecated `EdDSA` identifier (RFC 9864) on the accepted side: a WIT signed under it, and a WIT and proof that both name it. The rejections alone could not catch a verifier that compares `typ` as an exact string, or one that dropped `EdDSA` outright. A v7 reader skips the new cases and reports a pass having run fewer checks than the file asks for, which is why this is a version bump.
 
-**v9 added `trust_anchors` to the `wit` negatives, and `undecided`, `also_expect` and `authorization` to the `wpt` ones.** The `accepted` cases of `wpt` may carry `authorization` as well. Every `wpt` negative now takes the proof-of-possession key from the WIT it presents. A v8 reader would accept both `trust_anchors` cases, check the forwarded proof against the wrong key, and never look at the `Authorization` field.
+**v9 added `trust_anchors` to the `wit` negatives, and `undecided`, `also_expect` and `authorization` to the `wpt` ones.** The `accepted` cases of `wpt` may carry `authorization` as well. Every `wpt` negative now takes the proof-of-possession key from the WIT it presents. `unsupported_critical` now also covers a certificate extension, in the `mtls` suite. A v8 reader would accept both `trust_anchors` cases, check the forwarded proof against the wrong key, and never look at the `Authorization` field.
 
 Reject a file whose `format` you do not recognise rather than guessing at its shape. The version changes when the format changes, not when a vector is added.
 
@@ -98,7 +98,7 @@ In the `wpt` and `httpsig` suites, a case's own `verify_now` applies to the proo
 | --- | --- |
 | `malformed_token` | Not three parts, or a part was the wrong size |
 | `token_too_long` | Larger than the accepted maximum |
-| `unsupported_critical` | A critical JOSE header extension was not understood |
+| `unsupported_critical` | A critical JOSE header or certificate extension was not understood |
 | `invalid_encoding` | A Base64 or JSON component could not be decoded |
 | `wrong_type` | The JOSE `typ` did not convey the media type this token type requires (`wit+jwt` or `application/wit+jwt`, case-insensitively; likewise for `wpt+jwt`) |
 | `unsupported_alg` | The `alg` header or signature parameter was not supported |
@@ -245,6 +245,10 @@ Certificates are usually a poor fit for byte-exact vectors, because issuing one 
 `ca-of-the-other-algorithm` is the case worth reading twice. The CA it substitutes is valid and correctly formed, but holds a key that could not have produced the signature algorithm the certificate names, so it must be refused for the algorithm rather than for a bad signature. A verifier that decides the algorithm from the certificate's own claim rather than from the CA's key will reach for the wrong verification and report the wrong reason.
 
 The `no-uri-san` case is the one worth reading twice: the input is the CA's own certificate, which is validly signed by the CA it is checked against and entirely well-formed. It simply carries no workload identifier. An implementation that verifies the signature and stops will accept it and then have nothing to authorize.
+
+`unknown-critical-extension` carries a critical extension under an OID that no one defines. RFC 5280 section 4.2 has a verifier reject it; the certificate is otherwise the positive case.
+
+`negative-integer-in-signature`, in the ES256 file only, is a validly signed certificate with the sign octet of `r` removed. DER then reads `r` as negative. A decoder that takes the octets as unsigned gets the original number back and accepts a certificate that OpenSSL refuses.
 
 ## Running them
 
