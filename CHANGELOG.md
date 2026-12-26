@@ -22,6 +22,10 @@ silently.
 
 - **Conformance format `wimse-conformance/v9`.** The `wit` negatives gained `trust_anchors`, the `wpt` ones `undecided` and `also_expect`, and every `wpt` negative takes the key from the WIT it presents.
 
+### Security
+
+- `wimsey-mtls`: `verify` rejects an ECDSA signature whose `r` or `s` is encoded as a negative INTEGER. It used to read the value as positive, so a signed certificate had a second encoding that also verified.
+
 ## [0.10.2] - 2026-12-05
 
 The first release from `dyokto/wimsey`. No API change: the pins move to the

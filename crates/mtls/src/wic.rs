@@ -114,7 +114,8 @@ fn ecdsa_signature_from_der(der: &[u8]) -> Result<[u8; 64], MtlsError> {
         let value = match value {
             [0x00] => value,
             [0x00, tail @ ..] if tail[0] & 0x80 != 0 => tail,
-            [0x00, ..] => return Err(MtlsError::InvalidSignature),
+            // `r` and `s` are positive, so a set top bit is never theirs.
+            [0x00 | 0x80..=0xff, ..] => return Err(MtlsError::InvalidSignature),
             value => value,
         };
         if value.len() > 32 || value.is_empty() {
@@ -705,9 +706,48 @@ mod tests {
             &[0x31, 0x06, 0x02, 0x01, 0x01, 0x02, 0x01, 0x01][..],
             // A non-minimal leading zero.
             &[0x30, 0x07, 0x02, 0x02, 0x00, 0x01, 0x02, 0x01, 0x01][..],
+            // Negative: 0x80 without a sign octet is -128, on either half.
+            &[0x30, 0x06, 0x02, 0x01, 0x80, 0x02, 0x01, 0x01][..],
+            &[0x30, 0x06, 0x02, 0x01, 0x01, 0x02, 0x01, 0xff][..],
         ] {
             assert!(super::ecdsa_signature_from_der(bad).is_err(), "{bad:02x?}");
         }
+    }
+
+    /// Dropping the sign octet of `r` leaves a certificate with other bytes and
+    /// the same numbers, once a decoder reads the negative INTEGER as positive.
+    #[test]
+    fn rejects_a_reencoded_certificate() {
+        let key = SigningKey::from_p256_scalar(&[4u8; 32]).unwrap();
+        let ca = WorkloadCa::from_signing_key(&key, CA_NBF, CA_NAF).unwrap();
+        // About half of all signatures have the top bit of `r` set.
+        let (wic, signature) = (0..64)
+            .find_map(|i| {
+                let wic = ca
+                    .issue(&id(), &workload_key().verifying_key(), NBF + i, NAF)
+                    .unwrap();
+                let signature = {
+                    let (_, cert) = X509Certificate::from_der(&wic).unwrap();
+                    cert.signature_value.data.to_vec()
+                };
+                (signature[3] == 33).then_some((wic, signature))
+            })
+            .expect("one signature with a sign octet on `r`");
+        assert!(verify(&wic, ca.certificate_der(), NBF + 100).is_ok());
+
+        // Certificate SEQUENCE (30 82 len len), BIT STRING (03 len 00), then the
+        // ECDSA SEQUENCE (30 len) and `r` (02 len 00 ...).
+        let at = wic.len() - signature.len();
+        let mut reencoded = wic.clone();
+        reencoded.remove(at + 4);
+        reencoded[at + 3] -= 1;
+        reencoded[at + 1] -= 1;
+        reencoded[at - 2] -= 1;
+        let outer = u16::from_be_bytes([wic[2], wic[3]]) - 1;
+        reencoded[2..4].copy_from_slice(&outer.to_be_bytes());
+
+        let err = verify(&reencoded, ca.certificate_der(), NBF + 100);
+        assert!(matches!(err, Err(MtlsError::InvalidSignature)), "{err:?}");
     }
 
     /// A leaf whose subject equals its issuer reads as self-signed to a
