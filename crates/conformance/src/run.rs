@@ -365,10 +365,8 @@ fn der(b64u: &str) -> Result<Vec<u8>, String> {
 
 /// Picks the trust anchor for the trust domain named in a WIT's `sub`.
 ///
-/// `wimsey_wit::verify` takes the issuer's key, so this mapping is its caller's
-/// to make (Section 3 of the workload-creds draft); here the runner is that
-/// caller. The `sub` is read before the signature is checked, and only to
-/// choose the key the signature is then checked against.
+/// `wimsey_wit::verify` takes the issuer's key and leaves this to its caller.
+/// The unverified `sub` is used only to choose the key.
 fn anchor_for<'a>(
     token: &str,
     anchors: &'a BTreeMap<String, Jwk>,
@@ -611,9 +609,7 @@ fn run_wpt_negatives(vector: &WptVector, name: &str, report: &mut Report) {
         };
         let other_tokens = case.other_tokens.as_ref().unwrap_or(&vector.other_tokens);
 
-        // The key comes out of the (possibly replaced) WIT here too: a proof
-        // forwarded beside another workload's WIT is checked against that
-        // workload's key.
+        // As in the positive flow, the key comes out of the WIT.
         let outcome = verifying_key(&vector.issuer_verifying_key).and_then(|issuer| {
             let verified_wit = verify_wit(wit, &issuer, &WitValidation::at(vector.verify_now))
                 .map_err(|e| format!("the presented WIT did not verify: {e}"))?;

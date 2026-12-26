@@ -117,7 +117,7 @@ The proof of possession is one of three interchangeable bindings:
 
 ## Draft versions covered
 
-The [conformance vectors](conformance/README.md) are generated against these revisions, which are also the ones the crates implement:
+The [conformance vectors](conformance/README.md) cover these revisions:
 
 | Suite | Draft |
 | --- | --- |
