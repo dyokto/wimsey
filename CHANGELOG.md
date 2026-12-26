@@ -15,7 +15,12 @@ silently.
 - Conformance: an `unknown-critical-header` negative in the `wit` and `wpt`
   vectors, a token validly signed under a header whose `crit` names an
   extension the verifier does not understand (`unsupported_critical`, RFC 7515
-  section 4.1.11). The format stays `wimse-conformance/v8`.
+  section 4.1.11).
+- Conformance: negatives for a WIT signed by another trust domain's issuer and for an unknown trust domain; a WPT forwarded beside the next hop's WIT and one presented to another path; and an expired signature, a rewritten method and an added query for httpsig.
+
+### Changed
+
+- **Conformance format `wimse-conformance/v9`.** A `wit` negative may carry `trust_anchors`, a `wpt` negative may carry `undecided` (the upstream issue, where the draft does not settle the case) and `also_expect` (other correct reasons), and every `wpt` negative takes the key from the WIT it presents. `conformance/README.md` says what a v8 reader gets wrong.
 
 ## [0.10.2] - 2026-12-05
 

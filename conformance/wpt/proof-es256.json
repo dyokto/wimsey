@@ -1,5 +1,5 @@
 {
-  "format": "wimse-conformance/v8",
+  "format": "wimse-conformance/v9",
   "suite": "wpt",
   "id": "proof-es256",
   "spec": "draft-ietf-wimse-wpt-02",
@@ -52,6 +52,12 @@
       "audience": "https://other.example.com/path"
     },
     {
+      "id": "audience-differs-only-by-path",
+      "description": "presented to another path of the same host than the one named in `aud`",
+      "expect": "audience_mismatch",
+      "audience": "https://workload.example.com/admin"
+    },
+    {
       "id": "wit-binding-mismatch",
       "description": "replayed alongside a different, otherwise valid WIT",
       "expect": "wit_binding_mismatch",
@@ -97,7 +103,8 @@
       "id": "txn-token-absent",
       "description": "`tth` is present but the request carries no Txn-Token",
       "expect": "txn_token_binding_mismatch",
-      "no_txn_token": true
+      "no_txn_token": true,
+      "undecided": "https://github.com/ietf-wg-wimse/draft-ietf-wimse-s2s-protocol/issues/428"
     },
     {
       "id": "context-token-mismatch",
@@ -112,6 +119,15 @@
       "description": "`oth` names a header the request does not carry, so the entry cannot be understood and the proof must be rejected",
       "expect": "other_token_binding_mismatch",
       "other_tokens": {}
+    },
+    {
+      "id": "forwarded-by-the-next-hop",
+      "description": "the workload that received the proof forwards it with its own WIT, instead of issuing a proof with its own key",
+      "expect": "invalid_signature",
+      "wit": "eyJ0eXAiOiJ3aXQrand0IiwiYWxnIjoiRVMyNTYiLCJraWQiOiJpc3N1ZXIta2V5LTEifQ.eyJpc3MiOiJodHRwczovL2lzc3Vlci5leGFtcGxlIiwic3ViIjoic3BpZmZlOi8vZXhhbXBsZS5vcmcvd29ya2xvYWQvbGVkZ2VyIiwiaWF0IjoxNzAwMDAwMDAwLCJleHAiOjE3MDAwMDM2MDAsImp0aSI6ImExYjJjMyIsImNuZiI6eyJqd2siOnsiYWxnIjoiRVMyNTYiLCJrdHkiOiJFQyIsImNydiI6IlAtMjU2IiwieCI6IklKd3hlMk41TmQwOW9jVlBZMGxkLXpINWZTazk4SVZ4QXlCWlhKcXN1RDgiLCJ5IjoiM2VUR244RjZESFRDRE1hU1ppOEVtSks2TjZTNlI5TEhETmlwbVlZNUg1cyJ9fX0.P6xUSOgllCajLrIFNlpojweNDRV8arYd1eDQ1QC9BZTYjXOq_0fqlNGcDNCd53XbTJx_2I3z72rCQxH-ugsM9w",
+      "also_expect": [
+        "wit_binding_mismatch"
+      ]
     }
   ],
   "accepted": [

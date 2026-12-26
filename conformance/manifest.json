@@ -1,5 +1,5 @@
 {
-  "format": "wimse-conformance/v8",
+  "format": "wimse-conformance/v9",
   "vectors": [
     {
       "suite": "identifier",

@@ -1,5 +1,5 @@
 {
-  "format": "wimse-conformance/v8",
+  "format": "wimse-conformance/v9",
   "suite": "httpsig",
   "id": "sign-es256",
   "spec": "draft-ietf-wimse-http-signature-09",
@@ -133,43 +133,6 @@
       "signature": "wimse=:gbfi07FkzUc3biP65PT+9rv+nFkCddRpt7T9HT3/PFksENCPxGo2Ljj1QnXumPi9LOck60OmJZ4jJbnGtGYQ5w==:, origin=:MBp5c8ucVkYJpGoGlpLGcChEbJaTObdFGic1m6E6oBbQOHrmUFnHOd9OC/QpCuivHgz9k4J/wPPnwbwWvAc1Dw==:"
     },
     {
-      "id": "audience-mismatch",
-      "description": "the signature was minted for a different service than the one verifying it",
-      "expect": "audience_mismatch",
-      "accept_audience": "https://other.example/inbox"
-    },
-    {
-      "id": "audience-differs-only-by-normalization",
-      "description": "the recipient's configured audience differs from `wimse-aud` only by a trailing slash; audiences compare as exact strings, without URI normalization",
-      "expect": "audience_mismatch",
-      "accept_audience": "https://service.example/transfer/"
-    },
-    {
-      "id": "connect-covers-path",
-      "description": "a `CONNECT` covers `@path` and `@query`, which the profile forbids there",
-      "expect": "forbidden_component",
-      "request": {
-        "method": "CONNECT",
-        "authority": "ledger.example:443",
-        "path": "",
-        "query": null,
-        "headers": [
-          [
-            "Workload-Identity-Token",
-            "eyJ0eXAiOiJ3aXQrand0IiwiYWxnIjoiRVMyNTYiLCJraWQiOiJpc3N1ZXIta2V5LTEifQ.eyJpc3MiOiJodHRwczovL2lzc3Vlci5leGFtcGxlIiwic3ViIjoic3BpZmZlOi8vZXhhbXBsZS5vcmcvd29ya2xvYWQvYXBpIiwiaWF0IjoxNzAwMDAwMDAwLCJleHAiOjE3MDAwMDM2MDAsImp0aSI6ImExYjJjMyIsImNuZiI6eyJqd2siOnsiYWxnIjoiRVMyNTYiLCJrdHkiOiJFQyIsImNydiI6IlAtMjU2IiwieCI6ImNUWDZUOWs2Q2R6cGk3OW9HMHY4OVE1OERXTlU1aXI3Q184cU5DbGhlR1UiLCJ5IjoiN1V3ZkF0MjVBajdsYWxWLVVWMXFuY1pzRWZJZ2xnM2xsRE5OOVloM1p5USJ9fX0.5hgKPe0utuP-jgVBlaXzEfWSWyU_cCmKUVGEO6q159Hs-cH-XogDwFVyl7qgKXf6uFTEmPtO2nQrY3G1jxyAiw"
-          ]
-        ]
-      },
-      "signature_input": "wimse=(\"@method\" \"@path\" \"@query\" \"workload-identity-token\");created=1700000000;expires=1700000300;nonce=\"abcd1111\";tag=\"wimse-workload-to-workload\";wimse-aud=\"https://service.example/transfer\";wimse-sign-response",
-      "signature": "wimse=:vpICr9xHidekhqQLW909noeUKfYHLF5GPoUytqY4/Vekp2tCMUMtg+Ai7FdxgMJ9R4jpCer1UDcCh4QYnl4KBg==:",
-      "required_components": [
-        "\"@method\"",
-        "\"@path\"",
-        "\"@query\"",
-        "\"workload-identity-token\""
-      ]
-    },
-    {
       "id": "tampered-body",
       "description": "the body no longer hashes to the signed `Content-Digest`",
       "expect": "content_digest_mismatch",
@@ -184,6 +147,56 @@
         "authority": "service.example",
         "path": "/admin",
         "query": null,
+        "headers": [
+          [
+            "Content-Type",
+            "application/json"
+          ],
+          [
+            "Content-Digest",
+            "sha-256=:TUu+Wcaq0iRCzeGZpqil8DRAX814+1qBwk7ySd4cRfE=:"
+          ],
+          [
+            "Workload-Identity-Token",
+            "eyJ0eXAiOiJ3aXQrand0IiwiYWxnIjoiRVMyNTYiLCJraWQiOiJpc3N1ZXIta2V5LTEifQ.eyJpc3MiOiJodHRwczovL2lzc3Vlci5leGFtcGxlIiwic3ViIjoic3BpZmZlOi8vZXhhbXBsZS5vcmcvd29ya2xvYWQvYXBpIiwiaWF0IjoxNzAwMDAwMDAwLCJleHAiOjE3MDAwMDM2MDAsImp0aSI6ImExYjJjMyIsImNuZiI6eyJqd2siOnsiYWxnIjoiRVMyNTYiLCJrdHkiOiJFQyIsImNydiI6IlAtMjU2IiwieCI6ImNUWDZUOWs2Q2R6cGk3OW9HMHY4OVE1OERXTlU1aXI3Q184cU5DbGhlR1UiLCJ5IjoiN1V3ZkF0MjVBajdsYWxWLVVWMXFuY1pzRWZJZ2xnM2xsRE5OOVloM1p5USJ9fX0.5hgKPe0utuP-jgVBlaXzEfWSWyU_cCmKUVGEO6q159Hs-cH-XogDwFVyl7qgKXf6uFTEmPtO2nQrY3G1jxyAiw"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "rewritten-method",
+      "description": "an intermediary changed `@method` after the signature was made",
+      "expect": "invalid_signature",
+      "request": {
+        "method": "DELETE",
+        "authority": "service.example",
+        "path": "/transfer",
+        "query": null,
+        "headers": [
+          [
+            "Content-Type",
+            "application/json"
+          ],
+          [
+            "Content-Digest",
+            "sha-256=:TUu+Wcaq0iRCzeGZpqil8DRAX814+1qBwk7ySd4cRfE=:"
+          ],
+          [
+            "Workload-Identity-Token",
+            "eyJ0eXAiOiJ3aXQrand0IiwiYWxnIjoiRVMyNTYiLCJraWQiOiJpc3N1ZXIta2V5LTEifQ.eyJpc3MiOiJodHRwczovL2lzc3Vlci5leGFtcGxlIiwic3ViIjoic3BpZmZlOi8vZXhhbXBsZS5vcmcvd29ya2xvYWQvYXBpIiwiaWF0IjoxNzAwMDAwMDAwLCJleHAiOjE3MDAwMDM2MDAsImp0aSI6ImExYjJjMyIsImNuZiI6eyJqd2siOnsiYWxnIjoiRVMyNTYiLCJrdHkiOiJFQyIsImNydiI6IlAtMjU2IiwieCI6ImNUWDZUOWs2Q2R6cGk3OW9HMHY4OVE1OERXTlU1aXI3Q184cU5DbGhlR1UiLCJ5IjoiN1V3ZkF0MjVBajdsYWxWLVVWMXFuY1pzRWZJZ2xnM2xsRE5OOVloM1p5USJ9fX0.5hgKPe0utuP-jgVBlaXzEfWSWyU_cCmKUVGEO6q159Hs-cH-XogDwFVyl7qgKXf6uFTEmPtO2nQrY3G1jxyAiw"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "added-query",
+      "description": "an intermediary added a query; `@query` is covered even when the request has none",
+      "expect": "invalid_signature",
+      "request": {
+        "method": "POST",
+        "authority": "service.example",
+        "path": "/transfer",
+        "query": "to=attacker",
         "headers": [
           [
             "Content-Type",
@@ -228,6 +241,43 @@
       "signature": "wimse=:xhOwXvMgKa/fcPDuwtudgVP6MkA2jmdMu0e2c1KNRV6GMHTVQoStkk0u78Llzf5/WLQyO++crcwhccSqriEhgA==:"
     },
     {
+      "id": "audience-mismatch",
+      "description": "the signature was minted for a different service than the one verifying it",
+      "expect": "audience_mismatch",
+      "accept_audience": "https://other.example/inbox"
+    },
+    {
+      "id": "audience-differs-only-by-normalization",
+      "description": "the recipient's configured audience differs from `wimse-aud` only by a trailing slash; audiences compare as exact strings, without URI normalization",
+      "expect": "audience_mismatch",
+      "accept_audience": "https://service.example/transfer/"
+    },
+    {
+      "id": "connect-covers-path",
+      "description": "a `CONNECT` covers `@path` and `@query`, which the profile forbids there",
+      "expect": "forbidden_component",
+      "request": {
+        "method": "CONNECT",
+        "authority": "ledger.example:443",
+        "path": "",
+        "query": null,
+        "headers": [
+          [
+            "Workload-Identity-Token",
+            "eyJ0eXAiOiJ3aXQrand0IiwiYWxnIjoiRVMyNTYiLCJraWQiOiJpc3N1ZXIta2V5LTEifQ.eyJpc3MiOiJodHRwczovL2lzc3Vlci5leGFtcGxlIiwic3ViIjoic3BpZmZlOi8vZXhhbXBsZS5vcmcvd29ya2xvYWQvYXBpIiwiaWF0IjoxNzAwMDAwMDAwLCJleHAiOjE3MDAwMDM2MDAsImp0aSI6ImExYjJjMyIsImNuZiI6eyJqd2siOnsiYWxnIjoiRVMyNTYiLCJrdHkiOiJFQyIsImNydiI6IlAtMjU2IiwieCI6ImNUWDZUOWs2Q2R6cGk3OW9HMHY4OVE1OERXTlU1aXI3Q184cU5DbGhlR1UiLCJ5IjoiN1V3ZkF0MjVBajdsYWxWLVVWMXFuY1pzRWZJZ2xnM2xsRE5OOVloM1p5USJ9fX0.5hgKPe0utuP-jgVBlaXzEfWSWyU_cCmKUVGEO6q159Hs-cH-XogDwFVyl7qgKXf6uFTEmPtO2nQrY3G1jxyAiw"
+          ]
+        ]
+      },
+      "signature_input": "wimse=(\"@method\" \"@path\" \"@query\" \"workload-identity-token\");created=1700000000;expires=1700000300;nonce=\"abcd1111\";tag=\"wimse-workload-to-workload\";wimse-aud=\"https://service.example/transfer\";wimse-sign-response",
+      "signature": "wimse=:vpICr9xHidekhqQLW909noeUKfYHLF5GPoUytqY4/Vekp2tCMUMtg+Ai7FdxgMJ9R4jpCer1UDcCh4QYnl4KBg==:",
+      "required_components": [
+        "\"@method\"",
+        "\"@path\"",
+        "\"@query\"",
+        "\"workload-identity-token\""
+      ]
+    },
+    {
       "id": "signed-by-another-key",
       "description": "validly signed, but by a key other than the one in the WIT's `cnf`",
       "expect": "invalid_signature",
@@ -239,6 +289,12 @@
       "description": "the signature's `created` is ahead of the verifier's clock",
       "expect": "created_in_future",
       "verify_now": 1699999999
+    },
+    {
+      "id": "expired",
+      "description": "verified one second after the signature's `expires`",
+      "expect": "expired",
+      "verify_now": 1700000301
     },
     {
       "id": "too-old",
