@@ -66,6 +66,10 @@ const STRANGER_SEED: [u8; 32] = [15u8; 32];
 
 const ISSUER: &str = "https://issuer.example";
 const SUBJECT: &str = "spiffe://example.org/workload/api";
+/// The trust domain of every subject above and below.
+const TRUST_DOMAIN: &str = "example.org";
+/// A second trust domain, with an issuer of its own.
+const OTHER_TRUST_DOMAIN: &str = "other.example";
 /// The responding workload.
 const RESPONDER_SUBJECT: &str = "spiffe://example.org/workload/ledger";
 const KID: &str = "issuer-key-1";
@@ -136,6 +140,7 @@ fn wit_neg(id: &str, description: &str, expect: ErrorCode) -> WitNegative {
         token: None,
         verify_now: None,
         issuer_verifying_key: None,
+        trust_anchors: None,
         expected_iss: None,
     }
 }
@@ -152,6 +157,7 @@ fn wpt_neg(id: &str, description: &str, expect: ErrorCode) -> WptNegative {
         txn_token: None,
         no_txn_token: false,
         other_tokens: None,
+        undecided: None,
     }
 }
 
@@ -260,6 +266,50 @@ fn wit_crit_negative(token: &str, kid: Option<&str>, issuer_key: &SigningKey) ->
             ErrorCode::UnsupportedCritical,
         )
     }
+}
+
+/// The cases where the token names one trust domain and the anchors that could
+/// verify it belong to another, or to none.
+///
+/// Section 3 of the workload-creds draft: a credential is validated only
+/// against the anchors bound to the trust domain named in its identifier.
+fn wit_trust_domain_negatives(
+    kid: Option<&str>,
+    issuer_key: &SigningKey,
+    other_issuer: &SigningKey,
+    pop_key: &SigningKey,
+) -> Vec<WitNegative> {
+    let anchor = |key: &SigningKey| JoseJwk::from_verifying_key(&key.verifying_key());
+    let foreign_subject = wit_claims(
+        &format!("spiffe://{OTHER_TRUST_DOMAIN}/workload/api"),
+        pop_key,
+    );
+    vec![
+        WitNegative {
+            token: Some(issue_wit(&foreign_subject, kid, issuer_key).expect("issue WIT")),
+            trust_anchors: Some(BTreeMap::from([
+                (TRUST_DOMAIN.to_owned(), anchor(issuer_key)),
+                (OTHER_TRUST_DOMAIN.to_owned(), anchor(other_issuer)),
+            ])),
+            ..wit_neg(
+                "issued-by-another-trust-domain",
+                "the issuer of `example.org` signed a token whose `sub` is in `other.example`; \
+                 both are trusted, but each only for its own trust domain",
+                ErrorCode::InvalidSignature,
+            )
+        },
+        WitNegative {
+            trust_anchors: Some(BTreeMap::from([(
+                OTHER_TRUST_DOMAIN.to_owned(),
+                anchor(other_issuer),
+            )])),
+            ..wit_neg(
+                "unknown-trust-domain",
+                "the verifier has no trust anchor for the trust domain in `sub`",
+                ErrorCode::UnknownTrustDomain,
+            )
+        },
+    ]
 }
 
 /// The inputs a WIT verifier must reject, given the positive case's token.
@@ -381,13 +431,14 @@ pub fn wit_vector(algorithm: Algorithm) -> WitVector {
     let kid = Some(KID.to_owned());
     let token = issue_wit(&claims, kid.as_deref(), &issuer_key).expect("issue");
     let accepted = wit_accepted(&token, kid.as_deref(), &issuer_key);
-    let negative = wit_negatives(
-        &claims,
-        &token,
+    let other_issuer = key(algorithm, OTHER_ISSUER_SEED);
+    let mut negative = wit_negatives(&claims, &token, kid.as_deref(), &issuer_key, &other_issuer);
+    negative.extend(wit_trust_domain_negatives(
         kid.as_deref(),
         &issuer_key,
-        &key(algorithm, OTHER_ISSUER_SEED),
-    );
+        &other_issuer,
+        &pop_key,
+    ));
 
     WitVector {
         header: header(
@@ -439,6 +490,14 @@ fn wpt_negatives(
             )
         },
         WptNegative {
+            audience: Some("https://workload.example.com/admin".to_owned()),
+            ..wpt_neg(
+                "audience-differs-only-by-path",
+                "presented to another path of the same host than the one named in `aud`",
+                ErrorCode::AudienceMismatch,
+            )
+        },
+        WptNegative {
             wit: Some(other_wit),
             ..wpt_neg(
                 "wit-binding-mismatch",
@@ -484,6 +543,15 @@ fn wpt_negatives(
             )
         },
         stranger_proof_negative(claims, pop_key),
+    ]
+    .into_iter()
+    .chain(wpt_context_negatives())
+    .collect()
+}
+
+/// The cases where the request does not carry the context tokens the proof binds.
+fn wpt_context_negatives() -> Vec<WptNegative> {
+    vec![
         WptNegative {
             txn_token: Some("txn-token-fedcba9876543210".to_owned()),
             ..wpt_neg(
@@ -494,6 +562,7 @@ fn wpt_negatives(
         },
         WptNegative {
             no_txn_token: true,
+            undecided: Some(TTH_WITHOUT_TXN_TOKEN_ISSUE.to_owned()),
             ..wpt_neg(
                 "txn-token-absent",
                 "`tth` is present but the request carries no Txn-Token",
@@ -521,6 +590,32 @@ fn wpt_negatives(
             )
         },
     ]
+}
+
+/// The upstream issue on a `tth` whose Txn-Token the request does not carry.
+/// Section 2 of wpt-02 only states the check for a request that carries one.
+const TTH_WITHOUT_TXN_TOKEN_ISSUE: &str =
+    "https://github.com/ietf-wg-wimse/draft-ietf-wimse-s2s-protocol/issues/428";
+
+/// A hop that received the proof and forwards it beside its own WIT, where it
+/// has to issue a proof of its own.
+fn forwarded_proof_negative(issuer_key: &SigningKey) -> WptNegative {
+    let next_hop_key = key(issuer_key.algorithm(), RESPONDER_POP_SEED);
+    let next_hop_wit = issue_wit(
+        &wit_claims(RESPONDER_SUBJECT, &next_hop_key),
+        Some(KID),
+        issuer_key,
+    )
+    .expect("issue the next hop's WIT");
+    WptNegative {
+        wit: Some(next_hop_wit),
+        ..wpt_neg(
+            "forwarded-by-the-next-hop",
+            "the workload that received the proof forwards it with its own WIT, instead of \
+             issuing a proof with its own key",
+            ErrorCode::InvalidSignature,
+        )
+    }
 }
 
 fn stranger_proof_negative(claims: &WptClaims, pop_key: &SigningKey) -> WptNegative {
@@ -596,6 +691,7 @@ pub fn wpt_vector(algorithm: Algorithm) -> WptVector {
     let proof = issue_wpt(&claims, &pop_key).expect("issue WPT");
 
     let mut negative = wpt_negatives(&proof, &claims, other_wit, &pop_key);
+    negative.push(forwarded_proof_negative(&issuer_key));
     let mut accepted = wpt_accepted(&proof, &pop_key);
     if algorithm == Algorithm::Ed25519 {
         // A WIT issued under the deprecated `EdDSA` name binds a proof that
@@ -1417,12 +1513,8 @@ fn stranger_request_negative(
     }
 }
 
-/// The inputs an httpsig verifier must reject, given the signed request.
-///
-/// Note that `accept_audience`, `max_age` and `required_components` describe how
-/// strict the *receiver* is rather than anything about the message: the case
-/// asserts that a receiver configured that way turns the request away.
-fn httpsig_negatives(
+/// The cases where something the signature covers changed after signing.
+fn httpsig_altered_negatives(
     signed_request: &VectorRequest,
     request: &HttpRequest,
     components: &[Component],
@@ -1447,9 +1539,81 @@ fn httpsig_negatives(
     let signed_over_authority = sign(request, &covering_authority, params, "wimse", pop_key)
         .expect("the fixed request is signable over `@authority`");
 
+    vec![
+        HttpSigNegative {
+            body: Some(r#"{"amount":999}"#.to_owned()),
+            ..httpsig_neg(
+                "tampered-body",
+                "the body no longer hashes to the signed `Content-Digest`",
+                ErrorCode::ContentDigestMismatch,
+            )
+        },
+        HttpSigNegative {
+            request: Some(rerouted),
+            ..httpsig_neg(
+                "rerouted-path",
+                "an intermediary changed `@path` after the signature was made",
+                ErrorCode::InvalidSignature,
+            )
+        },
+        HttpSigNegative {
+            request: Some(VectorRequest {
+                method: "DELETE".to_owned(),
+                ..signed_request.clone()
+            }),
+            ..httpsig_neg(
+                "rewritten-method",
+                "an intermediary changed `@method` after the signature was made",
+                ErrorCode::InvalidSignature,
+            )
+        },
+        HttpSigNegative {
+            request: Some(VectorRequest {
+                query: Some("to=attacker".to_owned()),
+                ..signed_request.clone()
+            }),
+            ..httpsig_neg(
+                "added-query",
+                "an intermediary added a query; `@query` is covered even when the request has none",
+                ErrorCode::InvalidSignature,
+            )
+        },
+        HttpSigNegative {
+            request: Some(rehosted),
+            signature_input: Some(signed_over_authority.signature_input),
+            signature: Some(signed_over_authority.signature),
+            ..httpsig_neg(
+                "authority-rewritten-inside-the-covered-set",
+                "this signature does cover `@authority`, so the same rewritten host that the \
+                 accepted case tolerates now breaks the signature",
+                ErrorCode::InvalidSignature,
+            )
+        },
+    ]
+}
+
+/// The inputs an httpsig verifier must reject, given the signed request.
+///
+/// Note that `accept_audience`, `max_age` and `required_components` describe how
+/// strict the *receiver* is rather than anything about the message: the case
+/// asserts that a receiver configured that way turns the request away.
+fn httpsig_negatives(
+    signed_request: &VectorRequest,
+    request: &HttpRequest,
+    components: &[Component],
+    params: &SignatureParams,
+    pop_key: &SigningKey,
+) -> Vec<HttpSigNegative> {
     let mut cases = httpsig_profile_negatives(request, components, params, pop_key);
     cases.extend(httpsig_selection_negatives(
         request, components, params, pop_key,
+    ));
+    cases.extend(httpsig_altered_negatives(
+        signed_request,
+        request,
+        components,
+        params,
+        pop_key,
     ));
     cases.extend([
         HttpSigNegative {
@@ -1470,33 +1634,6 @@ fn httpsig_negatives(
             )
         },
         connect_request_negative(request, params, pop_key),
-        HttpSigNegative {
-            body: Some(r#"{"amount":999}"#.to_owned()),
-            ..httpsig_neg(
-                "tampered-body",
-                "the body no longer hashes to the signed `Content-Digest`",
-                ErrorCode::ContentDigestMismatch,
-            )
-        },
-        HttpSigNegative {
-            request: Some(rerouted),
-            ..httpsig_neg(
-                "rerouted-path",
-                "an intermediary changed `@path` after the signature was made",
-                ErrorCode::InvalidSignature,
-            )
-        },
-        HttpSigNegative {
-            request: Some(rehosted),
-            signature_input: Some(signed_over_authority.signature_input),
-            signature: Some(signed_over_authority.signature),
-            ..httpsig_neg(
-                "authority-rewritten-inside-the-covered-set",
-                "this signature does cover `@authority`, so the same rewritten host that the \
-                 accepted case tolerates now breaks the signature",
-                ErrorCode::InvalidSignature,
-            )
-        },
         stranger_request_negative(request, components, params, pop_key),
         HttpSigNegative {
             verify_now: Some(IAT - 1),
@@ -1504,6 +1641,14 @@ fn httpsig_negatives(
                 "created-in-future",
                 "the signature's `created` is ahead of the verifier's clock",
                 ErrorCode::CreatedInFuture,
+            )
+        },
+        HttpSigNegative {
+            verify_now: Some(IAT + 301),
+            ..httpsig_neg(
+                "expired",
+                "verified one second after the signature's `expires`",
+                ErrorCode::Expired,
             )
         },
         HttpSigNegative {

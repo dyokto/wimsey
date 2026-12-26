@@ -1,5 +1,5 @@
 {
-  "format": "wimse-conformance/v8",
+  "format": "wimse-conformance/v9",
   "suite": "wit",
   "id": "issue-ed25519",
   "spec": "draft-ietf-wimse-workload-creds-03",
@@ -101,6 +101,39 @@
       "description": "the `cnf` JWK names `none`, which the draft forbids outright",
       "expect": "forbidden_confirmation_alg",
       "token": "eyJ0eXAiOiJ3aXQrand0IiwiYWxnIjoiRWQyNTUxOSIsImtpZCI6Imlzc3Vlci1rZXktMSJ9.eyJpc3MiOiJodHRwczovL2lzc3Vlci5leGFtcGxlIiwic3ViIjoic3BpZmZlOi8vZXhhbXBsZS5vcmcvd29ya2xvYWQvYXBpIiwiaWF0IjoxNzAwMDAwMDAwLCJleHAiOjE3MDAwMDM2MDAsImp0aSI6ImExYjJjMyIsImNuZiI6eyJqd2siOnsiYWxnIjoibm9uZSIsImt0eSI6Ik9LUCIsImNydiI6IkVkMjU1MTkiLCJ4IjoiNmtwc1ktS2NVZ3EtOVZCN0V5N0YtWlZIZHE2LXZudVNRaDdxYVJSRzBpdyJ9fX0.DUyqK_bKEpzSxcPwLW6dXu3pYmuC0KdQXIK9Fbcl2BKQIj_DLDnP5ynZwRzd11EktuAV13lo4nCA5sEhhY15Dg"
+    },
+    {
+      "id": "issued-by-another-trust-domain",
+      "description": "the issuer of `example.org` signed a token whose `sub` is in `other.example`; both are trusted, but each only for its own trust domain",
+      "expect": "invalid_signature",
+      "token": "eyJ0eXAiOiJ3aXQrand0IiwiYWxnIjoiRWQyNTUxOSIsImtpZCI6Imlzc3Vlci1rZXktMSJ9.eyJpc3MiOiJodHRwczovL2lzc3Vlci5leGFtcGxlIiwic3ViIjoic3BpZmZlOi8vb3RoZXIuZXhhbXBsZS93b3JrbG9hZC9hcGkiLCJpYXQiOjE3MDAwMDAwMDAsImV4cCI6MTcwMDAwMzYwMCwianRpIjoiYTFiMmMzIiwiY25mIjp7Imp3ayI6eyJhbGciOiJFZDI1NTE5Iiwia3R5IjoiT0tQIiwiY3J2IjoiRWQyNTUxOSIsIngiOiI2a3BzWS1LY1VncS05VkI3RXk3Ri1aVkhkcTYtdm51U1FoN3FhUlJHMGl3In19fQ.LQEaxmJXsEWwKvzmJMeFC2gl_GEzEi2DfthxtcbCF3mzVNJtOUEAJ2CvVAAcmGLFxuULBHl5OfooIQqriGDpAQ",
+      "trust_anchors": {
+        "example.org": {
+          "alg": "Ed25519",
+          "kty": "OKP",
+          "crv": "Ed25519",
+          "x": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w"
+        },
+        "other.example": {
+          "alg": "Ed25519",
+          "kty": "OKP",
+          "crv": "Ed25519",
+          "x": "gTl3Dqh9F19Wo1Rmw0x-zMuNipG07jeiXfYPW4_Js5Q"
+        }
+      }
+    },
+    {
+      "id": "unknown-trust-domain",
+      "description": "the verifier has no trust anchor for the trust domain in `sub`",
+      "expect": "unknown_trust_domain",
+      "trust_anchors": {
+        "other.example": {
+          "alg": "Ed25519",
+          "kty": "OKP",
+          "crv": "Ed25519",
+          "x": "gTl3Dqh9F19Wo1Rmw0x-zMuNipG07jeiXfYPW4_Js5Q"
+        }
+      }
     }
   ],
   "accepted": [

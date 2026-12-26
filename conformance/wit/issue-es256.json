@@ -1,5 +1,5 @@
 {
-  "format": "wimse-conformance/v8",
+  "format": "wimse-conformance/v9",
   "suite": "wit",
   "id": "issue-es256",
   "spec": "draft-ietf-wimse-workload-creds-03",
@@ -104,6 +104,42 @@
       "description": "the `cnf` JWK names `none`, which the draft forbids outright",
       "expect": "forbidden_confirmation_alg",
       "token": "eyJ0eXAiOiJ3aXQrand0IiwiYWxnIjoiRVMyNTYiLCJraWQiOiJpc3N1ZXIta2V5LTEifQ.eyJpc3MiOiJodHRwczovL2lzc3Vlci5leGFtcGxlIiwic3ViIjoic3BpZmZlOi8vZXhhbXBsZS5vcmcvd29ya2xvYWQvYXBpIiwiaWF0IjoxNzAwMDAwMDAwLCJleHAiOjE3MDAwMDM2MDAsImp0aSI6ImExYjJjMyIsImNuZiI6eyJqd2siOnsiYWxnIjoibm9uZSIsImt0eSI6IkVDIiwiY3J2IjoiUC0yNTYiLCJ4IjoiSGhoVEw5UjFUQUx6QkIyY2RjNnpPNFBfMkJySHprX29nc3l4eVl2RmlXNCIsInkiOiJwR3d4SEU0djlBM1phalpUNXVSVVJkTXRfa2h1enRkY2VwREdvWWlCd0tNIn19fQ.eaESqQKujgrGnWM97FoHObaS9GM1tJYUTM0jrM-ZnpSmxIn11au7z7bATZ57zUA-1UsFimwns71b1NBVBKujBg"
+    },
+    {
+      "id": "issued-by-another-trust-domain",
+      "description": "the issuer of `example.org` signed a token whose `sub` is in `other.example`; both are trusted, but each only for its own trust domain",
+      "expect": "invalid_signature",
+      "token": "eyJ0eXAiOiJ3aXQrand0IiwiYWxnIjoiRVMyNTYiLCJraWQiOiJpc3N1ZXIta2V5LTEifQ.eyJpc3MiOiJodHRwczovL2lzc3Vlci5leGFtcGxlIiwic3ViIjoic3BpZmZlOi8vb3RoZXIuZXhhbXBsZS93b3JrbG9hZC9hcGkiLCJpYXQiOjE3MDAwMDAwMDAsImV4cCI6MTcwMDAwMzYwMCwianRpIjoiYTFiMmMzIiwiY25mIjp7Imp3ayI6eyJhbGciOiJFUzI1NiIsImt0eSI6IkVDIiwiY3J2IjoiUC0yNTYiLCJ4IjoiSGhoVEw5UjFUQUx6QkIyY2RjNnpPNFBfMkJySHprX29nc3l4eVl2RmlXNCIsInkiOiJwR3d4SEU0djlBM1phalpUNXVSVVJkTXRfa2h1enRkY2VwREdvWWlCd0tNIn19fQ.Wof09tdD2uJ-JxqFyyK_rjVKCcaVKlm4sAiMFuK_ECiHv86fZcG_AEAXSaqwC89yBRm0pjuCiofcuAr8MsjAgA",
+      "trust_anchors": {
+        "example.org": {
+          "alg": "ES256",
+          "kty": "EC",
+          "crv": "P-256",
+          "x": "b_A7lJJBzh2t1DUZ5pYOCoW0GmmgXDKBA6orzhWUyhY",
+          "y": "PE91OlW_AdxT9sCwx-7ni0DG_30lqW4igrmJzvccFEo"
+        },
+        "other.example": {
+          "alg": "ES256",
+          "kty": "EC",
+          "crv": "P-256",
+          "x": "VQ9HEAPz35fD31Bqx5f2ch-xoft7j2-D0iRJimXIjiQ",
+          "y": "E2CT1wEuUJpzcVy9CwCjzA_0tcAbP_oZarH7MnA2uOY"
+        }
+      }
+    },
+    {
+      "id": "unknown-trust-domain",
+      "description": "the verifier has no trust anchor for the trust domain in `sub`",
+      "expect": "unknown_trust_domain",
+      "trust_anchors": {
+        "other.example": {
+          "alg": "ES256",
+          "kty": "EC",
+          "crv": "P-256",
+          "x": "VQ9HEAPz35fD31Bqx5f2ch-xoft7j2-D0iRJimXIjiQ",
+          "y": "E2CT1wEuUJpzcVy9CwCjzA_0tcAbP_oZarH7MnA2uOY"
+        }
+      }
     }
   ],
   "accepted": [

@@ -38,9 +38,12 @@ use wimsey_wpt::{WptClaims, WptError};
 /// reader has nowhere to put them, so it verifies the positive case having
 /// checked neither binding and reports a pass.
 ///
-/// v8 gave the wit and wpt vectors an `accepted` array as well. The
-/// `conformance/README.md` versioning notes cover v6 to v8 in full.
-pub const FORMAT: &str = "wimse-conformance/v8";
+/// v8 gave the wit and wpt vectors an `accepted` array as well.
+///
+/// v9 added `trust_anchors` to the wit negatives and `undecided` to the wpt
+/// ones, and takes the key of every wpt negative from its WIT. The
+/// `conformance/README.md` versioning notes cover v6 to v9 in full.
+pub const FORMAT: &str = "wimse-conformance/v9";
 
 /// The index of every vector in the suite, written to `manifest.json`.
 ///
@@ -110,6 +113,8 @@ pub enum ErrorCode {
     IssuedInFuture,
     /// The token's `iss` did not match the expected issuer.
     IssuerMismatch,
+    /// No trust anchor is configured for the trust domain in the token's `sub`.
+    UnknownTrustDomain,
     /// The JOSE `alg` did not match the key: for a WIT, a scheme the trust
     /// anchor does not verify; for a WPT, a value that does not string-equal
     /// the bound WIT's `cnf.jwk.alg`.
@@ -397,6 +402,11 @@ pub struct WitNegative {
     /// Verify against this key instead of the vector's issuer key.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub issuer_verifying_key: Option<Jwk>,
+    /// Verify against these trust anchors instead of the vector's issuer key:
+    /// one public key per trust domain. The verifier picks the key by the
+    /// trust domain of the token's `sub`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub trust_anchors: Option<BTreeMap<String, Jwk>>,
     /// Require this `iss` on the token.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub expected_iss: Option<String>,
@@ -483,7 +493,8 @@ pub struct WptNegative {
     /// Replaces the positive case's `audience`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub audience: Option<String>,
-    /// Replaces the positive case's `wit`, so `wth` no longer matches.
+    /// Replaces the positive case's `wit`. The proof-of-possession key is
+    /// recovered from this WIT, verified against `issuer_verifying_key`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub wit: Option<String>,
     /// Replaces the positive case's `txn_token`.
@@ -498,6 +509,10 @@ pub struct WptNegative {
     /// presents none, which is distinct from omitting the field.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub other_tokens: Option<BTreeMap<String, String>>,
+    /// The upstream issue, when the pinned draft does not settle that this
+    /// input must be rejected.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub undecided: Option<String>,
 }
 
 /// The HTTP request a signature covers, in the shape the signature base needs.

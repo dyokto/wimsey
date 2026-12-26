@@ -1,6 +1,6 @@
 # WIMSE conformance vectors
 
-These vectors are a contract, not a snapshot of what `wimsey` happens to emit. Any WIMSE implementation, in any language, should be able to read them and answer three questions:
+These vectors are a contract, not a snapshot of what `wimsey` happens to emit. Any WIMSE implementation, in any language, should be able to read them and answer four questions:
 
 1. Given the recorded inputs, do I produce the recorded bytes?
 2. Do I accept the positive case?
@@ -41,7 +41,7 @@ Start at `manifest.json`. Do not glob the directories — the manifest is the li
 Every file, including the manifest, carries a `format` field:
 
 ```json
-{ "format": "wimse-conformance/v8" }
+{ "format": "wimse-conformance/v9" }
 ```
 
 **v2 replaced the raw key bytes of v1 with JWKs.** v1 recorded a public key as 32 base64url bytes, which only worked because every v1 vector was Ed25519 — the bytes do not say which algorithm they are for. A JWK carries its own `alg`, so one suite can hold vectors for both. A private key is a JWK with `d`, so a consumer can re-sign from scratch as before.
@@ -57,6 +57,8 @@ Every file, including the manifest, carries a `format` field:
 **v7 follows `draft-ietf-wimse-http-signature-08`.** A `CONNECT` covers `@method` and `@authority` in place of `@path` and `@query`, so an `accepted` case may now carry its own `required_components`; and a recipient may answer to several audiences, compared as exact strings, so it may carry `accept_audiences`. A v6 reader would ignore both and verify `connect-covers-authority` against the default component set, failing it for a reason the case is not about, and would run `audience-among-several` against the vector's single audience, passing it without exercising the list.
 
 **v8 gave the `wit` and `wpt` vectors an `accepted` array**, as v3 did for httpsig. Each entry is an input that differs from the positive case and MUST still verify to the recorded claims: today, a token re-signed with `typ` spelled `application/wit+jwt` or in another case, which convey the same media type. The Ed25519 files also carry the deprecated `EdDSA` identifier (RFC 9864) on the accepted side: a WIT signed under it, and a WIT and proof that both name it. The rejections alone could not catch a verifier that compares `typ` as an exact string, or one that dropped `EdDSA` outright. A v7 reader skips the new cases and reports a pass having run fewer checks than the file asks for, which is why this is a version bump.
+
+**v9 added trust anchors per trust domain, and a mark for what the drafts have not settled.** A `wit` negative may carry `trust_anchors`, which the verifier must choose from by the trust domain of `sub`. A `wpt` negative may carry `undecided`. Every `wpt` negative now takes the proof-of-possession key from its WIT, as the positive case always did: `forwarded-by-the-next-hop` presents a WIT with another key in it. A v8 reader would ignore `trust_anchors` and accept both tokens, and would check the forwarded proof against the wrong key and report the wrong reason.
 
 Reject a file whose `format` you do not recognise rather than guessing at its shape. The version changes when the format changes, not when a vector is added.
 
@@ -86,6 +88,8 @@ Every vector has a `negative` array. Each entry records **only the fields it ove
 }
 ```
 
+In the `wpt` and `httpsig` suites, a case's own `verify_now` is the time for the proof or signature only. Verify the WIT at the file's `verify_now`: `created-in-future` in `httpsig` runs one second before the WIT's `iat` as well, and has to fail on the signature. Verify with no clock-skew tolerance: the time cases sit one second outside the window.
+
 `expect` is a language-neutral error code, not a Rust error name. Map it onto whatever your verifier returns.
 
 | Code | Meaning |
@@ -99,6 +103,7 @@ Every vector has a `negative` array. Each entry records **only the fields it ove
 | `invalid_signature` | The signature did not verify against the key |
 | `expired` | The token or signature has expired |
 | `issued_in_future` | `iat` is ahead of the verifier's clock |
+| `unknown_trust_domain` | No trust anchor is configured for the trust domain of `sub` |
 | `issuer_mismatch` | `iss` did not match the expected issuer |
 | `algorithm_mismatch` | The JOSE `alg` did not fit the key: for a WIT, a scheme the trust anchor does not verify; for a WPT, a value that is not string-equal to the bound WIT's `cnf.jwk.alg` |
 | `invalid_key` | A key could not be decoded |
@@ -118,6 +123,7 @@ Every vector has a `negative` array. Each entry records **only the fields it ove
 | `no_wimse_signature` | Several signatures, none tagged `wimse-workload-to-workload` |
 | `ambiguous_wimse_signature` | More than one signature tagged `wimse-workload-to-workload` |
 | `malformed_signature` | Not valid Base64, or not 64 bytes |
+| `request_nonce_mismatch` | `wimse-req-nonce` did not equal the `nonce` the request sent |
 | `created_in_future` | `created` is ahead of the verifier's clock |
 | `content_digest_mismatch` | `Content-Digest` did not match the body |
 | `missing_parameter` | A signature parameter the WIMSE profile requires was absent |
@@ -147,6 +153,27 @@ Every vector has a `negative` array. Each entry records **only the fields it ove
 
 No vector records `unmapped`. The runner reports that code when an implementation rejects an input for a reason the table does not name, so an unrecognised failure shows up as a mismatch instead of being folded into a plausible-looking neighbour.
 
+### Cases the drafts have not settled
+
+A negative case with an `undecided` field is one where the pinned draft is ambiguous and an upstream issue is open. The field is the URL of the upstream issue. `wimsey` rejects the input and its runner checks that, but an implementation that accepts it does not contradict the draft: report the case separately and do not count it as a failure. When the issue closes, the mark goes or the case changes.
+
+Today that is `txn-token-absent` in the `wpt` vectors. Section 2 of `draft-ietf-wimse-wpt-02` says to check `tth` when the request carries a Txn-Token, and does not say what to do with a `tth` when it carries none.
+
+### Cases that are stricter than the drafts
+
+These carry no mark, because nothing about them is open, but the drafts do not require the rejection either. An implementation that accepts them can still conform.
+
+- `issued-in-future` in `wit`: `iat` is optional, and the validation list in Section 5.1.3 of `draft-ietf-wimse-workload-creds-03` does not check it.
+- `issuer-mismatch` in `wit`: Section 5.1.2 of the same draft does not require a validator to use `iss`. The case applies to a verifier configured with an expected issuer.
+- `too-old` and `missing-required-component` in `httpsig`: both apply to a verifier configured with that limit.
+- The identifiers in `identifier` that normalization would turn into an accepted one: a parser may normalize them instead. The [`identifier`](#identifier) section says why this suite refuses them.
+
+### What the vectors do not cover
+
+- **The method, for a WPT.** `aud` holds the target URI without its query, and no claim holds the method, so a WPT sent again with another method or query still verifies. The `httpsig` vectors cover both (`rewritten-method`, `added-query`).
+- **A second use at the same recipient.** Rejecting a `jti` or `nonce` seen before needs a replay cache. The drafts recommend one and do not require it, and a vector describes a single verification.
+- **The trust domain of a certificate.** The `mtls` vectors verify against one given CA; choosing the CA by trust domain is covered for `wit` only.
+
 ## What to check per suite
 
 ### `identifier`
@@ -165,17 +192,20 @@ Note `wimse://example.org/a%2Fb` in `accept`: `%2F` encodes a **reserved** chara
 - Re-issue from `claims`, `kid` and `issuer_signing_key`; the result must equal `token` byte for byte.
 - Verify `token` at `verify_now` against the seed's public half; the recovered claims must equal `claims`.
 - Run every negative case. Unless it overrides `issuer_verifying_key`, verify against the issuer key's public half; `expected_iss`, when present, is an issuer the verifier must require.
+- When a negative case carries `trust_anchors`, a map from trust domain to public key, use it in place of the issuer key: read `sub`, take the key of its trust domain, and verify against that key only. No entry for the trust domain is `unknown_trust_domain`. In `issued-by-another-trust-domain` one of the keys in the map does verify the signature, but it belongs to the wrong trust domain; a verifier that tries every key it trusts will accept the token.
 - Run every `accepted` case: verify its `token` at `verify_now` against the issuer key; it MUST succeed and recover `claims`.
 
 ### `wpt`
 
 - Re-issue from `claims` and `pop_signing_key`; the result must equal `proof`.
 - `claims.wth` must equal `base64url(SHA-256(wit))`, computed over the WIT's ASCII compact serialization.
-- Verify the full chain: verify `wit` against `issuer_verifying_key`, take the proof-of-possession key from its `cnf`, then verify `proof` against that key with `audience` and `wit`. Recovering the key from the WIT rather than from the vector is the point — it is what catches a break in the WIT-to-WPT binding.
-- Run every negative case against the proof-of-possession key.
+- Verify the full chain: verify `wit` against `issuer_verifying_key`, take the proof-of-possession key from its `cnf`, then verify `proof` against that key with `audience`, `wit`, and the context tokens the request carries: `txn_token`, and `other_tokens` as a map from lowercase header name to field value. Recovering the key from the WIT rather than from the vector is the point — it is what catches a break in the WIT-to-WPT binding.
+- Run every negative case through the same chain: verify the WIT it presents against `issuer_verifying_key` and take the key from that WIT's `cnf`. `no_txn_token: true` means the request carries no Txn-Token, and an empty `other_tokens` that it carries no other context token.
 - Run every `accepted` case through the full chain, as for the positive case: `proof` and `wit` replace the recorded ones when present, the key comes from that WIT's `cnf`, and verification MUST succeed and recover `claims` (or the case's own `claims`, when it carries them).
 
 `Ed25519` and `EdDSA` are one signature scheme under two names, but they are not interchangeable everywhere. A WIT's issuer `alg` has nothing to agree with, so `issuer-alg-eddsa` verifies against the `Ed25519` anchor. A WPT's `alg` must string-equal the WIT's `cnf.jwk.alg`, so `cnf-and-proof-alg-eddsa` verifies while `proof-alg-not-the-cnf-alg`, an `EdDSA` proof for an `Ed25519` key, is rejected as `algorithm_mismatch`.
+
+`forwarded-by-the-next-hop` and `audience-mismatch` are the two ways a hop can pass on a proof instead of issuing its own: beside its own WIT, where the key is wrong, or with the original WIT, where `aud` names the hop and not the service after it. The forwarded proof also has the wrong `wth`. The recorded reason is `invalid_signature` because `wimsey` checks the signature first; the draft sets no order, so `wit_binding_mismatch` is a correct answer to this case too.
 
 Note `wit-binding-mismatch`: the substituted WIT is itself perfectly valid and signed by the same issuer for the same key. Only `wth` distinguishes them. An implementation that checks the signature but not the binding will pass everything else and fail here.
 

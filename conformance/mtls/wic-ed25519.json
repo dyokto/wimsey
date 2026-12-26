@@ -1,5 +1,5 @@
 {
-  "format": "wimse-conformance/v8",
+  "format": "wimse-conformance/v9",
   "suite": "mtls",
   "id": "wic-ed25519",
   "spec": "draft-ietf-wimse-mutual-tls-03",

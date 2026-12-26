@@ -363,6 +363,34 @@ fn der(b64u: &str) -> Result<Vec<u8>, String> {
         .map_err(|e| format!("DER is not base64url: {e}"))
 }
 
+/// Picks the trust anchor for the trust domain named in a WIT's `sub`.
+///
+/// `wimsey_wit::verify` takes the issuer's key, so this mapping is its caller's
+/// to make (Section 3 of the workload-creds draft); here the runner is that
+/// caller. The `sub` is read before the signature is checked, and only to
+/// choose the key the signature is then checked against.
+fn anchor_for<'a>(
+    token: &str,
+    anchors: &'a BTreeMap<String, Jwk>,
+) -> Result<Result<&'a Jwk, ErrorCode>, String> {
+    #[derive(serde::Deserialize)]
+    struct Subject {
+        sub: WorkloadIdentifier,
+    }
+    let payload = token
+        .split('.')
+        .nth(1)
+        .ok_or_else(|| "the token has no payload".to_owned())?;
+    let payload = URL_SAFE_NO_PAD
+        .decode(payload)
+        .map_err(|e| format!("the payload is not base64url: {e}"))?;
+    let Subject { sub } =
+        serde_json::from_slice(&payload).map_err(|e| format!("the payload has no `sub`: {e}"))?;
+    Ok(anchors
+        .get(sub.trust_domain())
+        .ok_or(ErrorCode::UnknownTrustDomain))
+}
+
 /// Runs the WIT vector: reproducibility, acceptance, and every rejection.
 pub fn run_wit(vector: &WitVector, report: &mut Report) {
     let name = format!("{}/{}", vector.header.suite, vector.header.id);
@@ -412,14 +440,20 @@ pub fn run_wit(vector: &WitVector, report: &mut Report) {
         }),
     );
 
+    let own_anchor = Jwk::from_verifying_key(&key.verifying_key());
     for case in &vector.negative {
         let token = case.token.as_deref().unwrap_or(&vector.token);
         let now = case.verify_now.unwrap_or(vector.verify_now);
-        let key = match case.issuer_verifying_key.as_ref() {
-            Some(b64u) => verifying_key(b64u),
-            None => Ok(key.verifying_key()),
+        let anchor = match (&case.trust_anchors, &case.issuer_verifying_key) {
+            (Some(anchors), _) => anchor_for(token, anchors),
+            (None, Some(jwk)) => Ok(Ok(jwk)),
+            (None, None) => Ok(Ok(&own_anchor)),
         };
-        let outcome = key.and_then(|key| {
+        let outcome = anchor.and_then(|anchor| {
+            let key = match anchor {
+                Ok(jwk) => verifying_key(jwk)?,
+                Err(code) => return expect_reject(case.expect, Err(code)),
+            };
             let mut validation = WitValidation::at(now);
             validation.expected_issuer.clone_from(&case.expected_iss);
             let actual = verify_wit(token, &key, &validation)
@@ -531,30 +565,7 @@ pub fn run_wpt(vector: &WptVector, report: &mut Report) {
     });
     report.record(&name, "verify", flow);
 
-    for case in &vector.negative {
-        let proof = case.proof.as_deref().unwrap_or(&vector.proof);
-        let now = case.verify_now.unwrap_or(vector.verify_now);
-        let audience = case.audience.as_deref().unwrap_or(&vector.audience);
-        let wit = case.wit.as_deref().unwrap_or(&vector.wit);
-        // An override replaces the positive case's value; `no_txn_token` is what
-        // says "present none", which omitting the field cannot.
-        let txn_token = if case.no_txn_token {
-            None
-        } else {
-            case.txn_token.as_deref().or(vector.txn_token.as_deref())
-        };
-        let other_tokens = case.other_tokens.as_ref().unwrap_or(&vector.other_tokens);
-
-        let validation = wpt_validation(now, audience, wit, txn_token, other_tokens);
-        let actual = verify_wpt(proof, &pop.verifying_key(), &validation)
-            .map(|_| ())
-            .map_err(|e| ErrorCode::from(&e));
-        report.record(
-            &name,
-            &format!("reject/{}", case.id),
-            expect_reject(case.expect, actual),
-        );
-    }
+    run_wpt_negatives(vector, &name, report);
 
     for case in &vector.accepted {
         let proof = case.proof.as_deref().unwrap_or(&vector.proof);
@@ -581,6 +592,38 @@ pub fn run_wpt(vector: &WptVector, report: &mut Report) {
             }
         });
         report.record(&name, &format!("accept/{}", case.id), outcome);
+    }
+}
+
+/// Runs the WPT rejection cases.
+fn run_wpt_negatives(vector: &WptVector, name: &str, report: &mut Report) {
+    for case in &vector.negative {
+        let proof = case.proof.as_deref().unwrap_or(&vector.proof);
+        let now = case.verify_now.unwrap_or(vector.verify_now);
+        let audience = case.audience.as_deref().unwrap_or(&vector.audience);
+        let wit = case.wit.as_deref().unwrap_or(&vector.wit);
+        // An override replaces the positive case's value; `no_txn_token` is what
+        // says "present none", which omitting the field cannot.
+        let txn_token = if case.no_txn_token {
+            None
+        } else {
+            case.txn_token.as_deref().or(vector.txn_token.as_deref())
+        };
+        let other_tokens = case.other_tokens.as_ref().unwrap_or(&vector.other_tokens);
+
+        // The key comes out of the (possibly replaced) WIT here too: a proof
+        // forwarded beside another workload's WIT is checked against that
+        // workload's key.
+        let outcome = verifying_key(&vector.issuer_verifying_key).and_then(|issuer| {
+            let verified_wit = verify_wit(wit, &issuer, &WitValidation::at(vector.verify_now))
+                .map_err(|e| format!("the presented WIT did not verify: {e}"))?;
+            let validation = wpt_validation(now, audience, wit, txn_token, other_tokens);
+            let actual = verify_wpt(proof, &verified_wit.pop_key, &validation)
+                .map(|_| ())
+                .map_err(|e| ErrorCode::from(&e));
+            expect_reject(case.expect, actual)
+        });
+        report.record(name, &format!("reject/{}", case.id), outcome);
     }
 }
 
