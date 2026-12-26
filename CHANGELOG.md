@@ -17,12 +17,13 @@ silently.
   extension the verifier does not understand (`unsupported_critical`, RFC 7515
   section 4.1.11).
 - Conformance: negatives for a WIT signed by another trust domain's issuer and for an unknown trust domain; a WPT forwarded beside the next hop's WIT and one presented to another path; and an expired signature, a rewritten method and an added query for httpsig.
+- Conformance: an `unknown-critical-extension` negative in the `mtls` vectors, and `negative-integer-in-signature` in the ES256 one.
 
 ### Changed
 
-- **Conformance format `wimse-conformance/v9`.** The `wit` negatives gained `trust_anchors`, the `wpt` ones `undecided` and `also_expect`, and every `wpt` negative takes the key from the WIT it presents.
+- **Conformance format `wimse-conformance/v9`.** The `wit` negatives gained `trust_anchors`, the `wpt` ones `undecided` and `also_expect`, and every `wpt` negative takes the key from the WIT it presents. `unsupported_critical` now covers a certificate extension as well.
 
-### Security
+### Fixed
 
 - `wimsey-mtls`: `verify` rejects an ECDSA signature whose `r` or `s` is encoded as a negative INTEGER. It used to read the value as positive, so a signed certificate had a second encoding that also verified.
 - `wimsey-mtls`: `verify` rejects a WIC with a critical extension it does not know, as RFC 5280 section 4.2 requires, with the new `MtlsError::UnsupportedCriticalExtension`. It used to ignore the extension.

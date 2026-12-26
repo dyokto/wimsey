@@ -64,6 +64,18 @@
       "description": "verified against a CA whose key cannot have produced this signature algorithm",
       "expect": "unsupported_alg",
       "ca_certificate_der_b64u": "MIIBLTCB4KADAgECAhRFuUDtP2XDkZZd6ClfxdJfR0-lezAFBgMrZXAwHTEbMBkGA1UEAwwSd2ltc2V5IHdvcmtsb2FkIENBMB4XDTIwMDkxMzEyMjY0MFoXDTMwMDMxNzE3NDY0MFowHTEbMBkGA1UEAwwSd2ltc2V5IHdvcmtsb2FkIENBMCowBQYDK2VwAyEAypOsFwUYcHHWe4PH_w7-gQjo7EUwV113JoeTM9vavnyjMjAwMB0GA1UdDgQWBBTQFt89gzc2F8BrXh1jWcqgbuuoszAPBgNVHRMBAf8EBTADAQH_MAUGAytlcANBAFK-Ap_j5n73aFOuand34Dlsfz2gFAO6zxQZWp2yv-40_ST8bdWPRezyhcBt2nhxF6b8O41pO1vvXtggl3J6bw8"
+    },
+    {
+      "id": "unknown-critical-extension",
+      "description": "validly signed, but it marks an extension critical that the verifier does not know",
+      "expect": "unsupported_critical",
+      "wic_der_b64u": "MIIBljCCAT2gAwIBAgIUWMawxwRPq7v-bDBSn96iYvNaZrswCgYIKoZIzj0EAwIwHTEbMBkGA1UEAwwSd2ltc2V5IHdvcmtsb2FkIENBMB4XDTIzMTExNDIyMTMyMFoXDTIzMTExNTIyMTMyMFowGjEYMBYGA1UEAwwPd2ltc2V5IHdvcmtsb2FkMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEcTX6T9k6Cdzpi79oG0v89Q58DWNU5ir7C_8qNClheGXtTB8C3bkCPuVqVX5RXWqdxmwR8iCWDeWUM031iHdnJKNeMFwwLAYDVR0RBCUwI4Yhc3BpZmZlOi8vZXhhbXBsZS5vcmcvd29ya2xvYWQvYXBpMB0GA1UdJQQWMBQGCCsGAQUFBwMCBggrBgEFBQcDATANBgRpho0fAQH_BAIFADAKBggqhkjOPQQDAgNHADBEAiA1A9JuH5iCL9QBXscPCTeDYDXGfsBCnTnekAqaI1SFFAIgDHixCGb5Wk_Wr2ORQGQIlmsavkcjE70pKlfxXZSjiNs"
+    },
+    {
+      "id": "negative-integer-in-signature",
+      "description": "the signature's `r` is encoded without its sign octet, which makes the DER INTEGER negative",
+      "expect": "invalid_signature",
+      "wic_der_b64u": "MIIBiDCCAS6gAwIBAgIUWMawxwRPq7v-bDBSn96iYvNaZrswCgYIKoZIzj0EAwIwHTEbMBkGA1UEAwwSd2ltc2V5IHdvcmtsb2FkIENBMB4XDTIzMTExNDIyMTMyMFoXDTIzMTExNTIyMTMyMVowGjEYMBYGA1UEAwwPd2ltc2V5IHdvcmtsb2FkMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEcTX6T9k6Cdzpi79oG0v89Q58DWNU5ir7C_8qNClheGXtTB8C3bkCPuVqVX5RXWqdxmwR8iCWDeWUM031iHdnJKNPME0wLAYDVR0RBCUwI4Yhc3BpZmZlOi8vZXhhbXBsZS5vcmcvd29ya2xvYWQvYXBpMB0GA1UdJQQWMBQGCCsGAQUFBwMCBggrBgEFBQcDATAKBggqhkjOPQQDAgNIADBFAiCQm5LdqCLsrkqsKlPj-x-UL48kmMktxeHL38vVsx51tgIhAJ5RGVGu1B-ZQHWxQNjT-TeCfhvJSSLw8SE6C_-fDMIp"
     }
   ]
 }

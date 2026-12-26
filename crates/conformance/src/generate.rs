@@ -1953,6 +1953,148 @@ fn mtls_neg(id: &str, description: &str, expect: ErrorCode) -> MtlsNegative {
     }
 }
 
+/// One DER element with a definite length.
+fn der_element(tag: u8, content: &[u8]) -> Vec<u8> {
+    let mut out = vec![tag];
+    match content.len() {
+        len @ 0..=0x7f => out.push(u8::try_from(len).expect("a short length")),
+        len => {
+            let len = u16::try_from(len).expect("the fixed certificates are small");
+            if len <= 0xff {
+                out.push(0x81);
+            } else {
+                out.push(0x82);
+                out.push(len.to_be_bytes()[0]);
+            }
+            out.push(len.to_be_bytes()[1]);
+        }
+    }
+    out.extend_from_slice(content);
+    out
+}
+
+/// Splits the first DER element off `der`: its content, and what follows it.
+fn der_split(der: &[u8]) -> (&[u8], &[u8]) {
+    let (header, len) = match der[1] {
+        0x81 => (3, usize::from(der[2])),
+        0x82 => (4, usize::from(u16::from_be_bytes([der[2], der[3]]))),
+        len => (2, usize::from(len)),
+    };
+    der[header..].split_at(len)
+}
+
+/// The three parts of a certificate: the TBS and the algorithm as whole
+/// elements, and the octets of the signature.
+fn certificate_parts(certificate: &[u8]) -> (&[u8], &[u8], &[u8]) {
+    let (body, _) = der_split(certificate);
+    let (tbs, rest) = body.split_at(body.len() - der_split(body).1.len());
+    let (algorithm, signature) = rest.split_at(rest.len() - der_split(rest).1.len());
+    // The first octet of a BIT STRING counts its unused bits.
+    (tbs, algorithm, &der_split(signature).0[1..])
+}
+
+fn certificate(tbs: &[u8], algorithm: &[u8], signature: &[u8]) -> Vec<u8> {
+    let signature = der_element(0x03, &[&[0x00], signature].concat());
+    der_element(0x30, &[tbs, algorithm, &signature].concat())
+}
+
+/// `r` or `s` as a DER INTEGER: no redundant zero octets, and one in front of a
+/// set top bit.
+fn der_unsigned(value: &[u8]) -> Vec<u8> {
+    let first = value.iter().position(|b| *b != 0).expect("never zero");
+    let value = &value[first..];
+    let sign: &[u8] = if value[0] & 0x80 == 0 { &[] } else { &[0x00] };
+    der_element(0x02, &[sign, value].concat())
+}
+
+/// `wic` with an unknown critical extension added, signed again by the CA.
+///
+/// Edited as DER, since `WorkloadCa` has no way to issue such a certificate.
+fn with_unknown_critical_extension(wic: &[u8], ca_key: &SigningKey) -> Vec<u8> {
+    // Under 2.25, the arc for OIDs nobody registers: critical, holding a NULL.
+    const EXTENSION: [u8; 15] = [
+        0x30, 0x0d, // SEQUENCE
+        0x06, 0x04, 0x69, 0x86, 0x8d, 0x1f, // OID 2.25.99999
+        0x01, 0x01, 0xff, // critical TRUE
+        0x04, 0x02, 0x05, 0x00, // OCTET STRING wrapping a NULL
+    ];
+    let (tbs, algorithm, _) = certificate_parts(wic);
+
+    // The extensions are the last field of the TBS, tagged `[3]`.
+    let fields = der_split(tbs).0;
+    let mut rest = fields;
+    while rest[0] != 0xa3 {
+        rest = der_split(rest).1;
+    }
+    let extensions = der_split(der_split(rest).0).0;
+    let extensions = der_element(0x30, &[extensions, &EXTENSION].concat());
+    let before = &fields[..fields.len() - rest.len()];
+    let tbs = der_element(0x30, &[before, &der_element(0xa3, &extensions)].concat());
+
+    let raw = ca_key.sign(&tbs);
+    let signature = match ca_key.algorithm() {
+        Algorithm::Es256 => {
+            let (r, s) = raw.split_at(32);
+            der_element(0x30, &[der_unsigned(r), der_unsigned(s)].concat())
+        }
+        _ => raw.to_vec(),
+    };
+    certificate(&tbs, algorithm, &signature)
+}
+
+/// A WIC whose ECDSA `r` lost the zero octet that keeps it positive.
+fn with_negative_r(ca: &WorkloadCa, identifier: &WorkloadIdentifier, key: &SigningKey) -> Vec<u8> {
+    // Only an `r` with its top bit set has that octet, which is about every
+    // other signature, so move notAfter until one does.
+    (0..64)
+        .find_map(|offset| {
+            let wic = ca
+                .issue(identifier, &key.verifying_key(), WIC_NBF, WIC_NAF + offset)
+                .expect("issue a WIC");
+            let (tbs, algorithm, signature) = certificate_parts(&wic);
+            let (r, s) = der_split(der_split(signature).0);
+            let negative = der_element(0x02, r.strip_prefix(&[0x00])?);
+            let signature = der_element(0x30, &[&negative, s].concat());
+            Some(certificate(tbs, algorithm, &signature))
+        })
+        .expect("one signature in 64 has the top bit of `r` set")
+}
+
+/// The cases that need a certificate `WorkloadCa` cannot issue.
+fn mtls_edited_negatives(
+    ca: &WorkloadCa,
+    ca_key: &SigningKey,
+    identifier: &WorkloadIdentifier,
+    workload_key: &SigningKey,
+    wic: &[u8],
+) -> Vec<MtlsNegative> {
+    let mut negative = vec![MtlsNegative {
+        wic_der_b64u: Some(URL_SAFE_NO_PAD.encode(with_unknown_critical_extension(wic, ca_key))),
+        ..mtls_neg(
+            "unknown-critical-extension",
+            "validly signed, but it marks an extension critical that the verifier does not know",
+            ErrorCode::UnsupportedCritical,
+        )
+    }];
+    if ca_key.algorithm() == Algorithm::Es256 {
+        negative.push(MtlsNegative {
+            wic_der_b64u: Some(URL_SAFE_NO_PAD.encode(with_negative_r(
+                &ca,
+                &identifier,
+                &workload_key,
+            ))),
+            ..mtls_neg(
+                "negative-integer-in-signature",
+                "the signature's `r` is encoded without its sign octet, which makes the DER \
+                 INTEGER negative",
+                ErrorCode::InvalidSignature,
+            )
+        });
+    }
+
+    negative
+}
+
 /// Builds the WIC vector.
 ///
 /// # Panics
@@ -1984,7 +2126,7 @@ pub fn mtls_vector(algorithm: Algorithm) -> MtlsVector {
         WorkloadCa::from_signing_key(&key(other_algorithm, OTHER_CA_SEED), CA_NBF, CA_NAF)
             .expect("load a CA of the other algorithm");
 
-    let negative = vec![
+    let mut negative = vec![
         MtlsNegative {
             ca_certificate_der_b64u: Some(URL_SAFE_NO_PAD.encode(other_ca.certificate_der())),
             ..mtls_neg(
@@ -2037,6 +2179,13 @@ pub fn mtls_vector(algorithm: Algorithm) -> MtlsVector {
             )
         },
     ];
+    negative.extend(mtls_edited_negatives(
+        &ca,
+        &ca_key,
+        &identifier,
+        &workload_key,
+        &wic,
+    ));
 
     MtlsVector {
         header: header(

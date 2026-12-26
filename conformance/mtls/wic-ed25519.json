@@ -62,6 +62,12 @@
       "description": "verified against a CA whose key cannot have produced this signature algorithm",
       "expect": "unsupported_alg",
       "ca_certificate_der_b64u": "MIIBbzCCARSgAwIBAgIUZvOTaRJ1edINXqzUWZAFX8udiGkwCgYIKoZIzj0EAwIwHTEbMBkGA1UEAwwSd2ltc2V5IHdvcmtsb2FkIENBMB4XDTIwMDkxMzEyMjY0MFoXDTMwMDMxNzE3NDY0MFowHTEbMBkGA1UEAwwSd2ltc2V5IHdvcmtsb2FkIENBMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEcxA-wws8z1fargjpNTSu8USjWUDPa7uhKgz3y9XWWmTYLIyZ6dPEX5JFupsnmCya6o7B25SxnER5WULA6yKqMqMyMDAwHQYDVR0OBBYEFO1jERfuLxs_1FuNvTkVr2dQ8MteMA8GA1UdEwEB_wQFMAMBAf8wCgYIKoZIzj0EAwIDSQAwRgIhAJNyU-pICFSRlr2097VpHAsmdcDK26VPYubdCew0KuBCAiEAu-uQz_zKKv3lWWqN6_kFk_A0ueFO9EJnWhiXofttFho"
+    },
+    {
+      "id": "unknown-critical-extension",
+      "description": "validly signed, but it marks an extension critical that the verifier does not know",
+      "expect": "unsupported_critical",
+      "wic_der_b64u": "MIIBVzCCAQmgAwIBAgIUW8KYJRxRMhtyZueNHBUcK2Kv-MswBQYDK2VwMB0xGzAZBgNVBAMMEndpbXNleSB3b3JrbG9hZCBDQTAeFw0yMzExMTQyMjEzMjBaFw0yMzExMTUyMjEzMjBaMBoxGDAWBgNVBAMMD3dpbXNleSB3b3JrbG9hZDAqMAUGAytlcAMhAP0XJDhaoMdbZPt4zWAvodmR_ev3axPFjtcC6sg16fYYo14wXDAsBgNVHREEJTAjhiFzcGlmZmU6Ly9leGFtcGxlLm9yZy93b3JrbG9hZC9hcGkwHQYDVR0lBBYwFAYIKwYBBQUHAwIGCCsGAQUFBwMBMA0GBGmGjR8BAf8EAgUAMAUGAytlcANBAP-um3zs-m_xbsT1YR9BiNm5vEBe5oB6juiF5YOh0eqNH0qD1EN3POTH6d-Mvr5gxkgZVEY4J7CqyacjWNBMYQo"
     }
   ]
 }
