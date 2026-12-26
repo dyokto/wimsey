@@ -528,3 +528,14 @@ fn httpsig_strips_only_the_query_delimiter() {
     assert_eq!(sign_query(&pop, "?a=1"), plain);
     assert_ne!(sign_query(&pop, "??a=1"), plain);
 }
+
+/// `--aud` is required, so its help must not promise a default.
+#[test]
+fn httpsig_sign_help_does_not_promise_a_default_audience() {
+    let help = stdout(&wimsey(&["httpsig", "sign", "--help"]));
+    let aud = help
+        .lines()
+        .find(|line| line.trim_start().starts_with("--aud "))
+        .expect("the help lists --aud");
+    assert!(!aud.contains("defaults to"), "{aud}");
+}

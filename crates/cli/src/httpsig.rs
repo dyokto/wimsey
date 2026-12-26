@@ -49,8 +49,8 @@ pub(crate) struct SignArgs {
     /// Comma-separated covered components (overrides the default set).
     #[arg(long)]
     cover: Option<String>,
-    /// The audience the request is for (`wimse-aud`); defaults to the request's
-    /// target URI.
+    /// The audience the request is for (`wimse-aud`), usually its target URI
+    /// without the query.
     #[arg(long)]
     aud: String,
     /// The `nonce` signature parameter; a random 128-bit value if omitted.
