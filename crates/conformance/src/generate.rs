@@ -21,7 +21,9 @@ use wimsey_jose::{Algorithm, Jwk as JoseJwk, PrivateJwk, SigningKey};
 use wimsey_mtls::WorkloadCa;
 use wimsey_wit::{issue as issue_wit, Confirmation, Jwk, WitClaims};
 use wimsey_wpt::{
-    issue as issue_wpt, other_token_entry, txn_token_thumbprint, wit_thumbprint, WptClaims,
+    issue as issue_wpt, other_token_entry,
+    scheme::{to_credentials, SCHEME},
+    txn_token_thumbprint, wit_thumbprint, WptClaims,
 };
 
 use crate::vectors::{
@@ -157,6 +159,7 @@ fn wpt_neg(id: &str, description: &str, expect: ErrorCode) -> WptNegative {
         txn_token: None,
         no_txn_token: false,
         other_tokens: None,
+        authorization: None,
         also_expect: Vec::new(),
         undecided: None,
     }
@@ -547,7 +550,56 @@ fn wpt_negatives(
     ]
     .into_iter()
     .chain(wpt_context_negatives())
+    .chain(wpt_credentials_negatives(proof))
     .collect()
+}
+
+/// The cases where the proof itself is valid, or never reached, and what is
+/// wrong is the `Authorization` field that should carry it.
+///
+/// Section 2 of wpt-02: exactly one `Authorization` field, using the `WPT`
+/// scheme, whose credentials are a single well-formed JWT.
+fn wpt_credentials_negatives(proof: &str) -> Vec<WptNegative> {
+    vec![
+        WptNegative {
+            authorization: Some(Vec::new()),
+            ..wpt_neg(
+                "authorization-absent",
+                "the request carries no `Authorization` field",
+                ErrorCode::MissingCredentials,
+            )
+        },
+        WptNegative {
+            authorization: Some(vec![to_credentials(proof), "Bearer not-a-proof".to_owned()]),
+            // The second field also breaks the scheme rule, and the draft sets
+            // no order between the two.
+            also_expect: vec![ErrorCode::WrongScheme],
+            ..wpt_neg(
+                "authorization-twice",
+                "a valid proof in one `Authorization` field and a bearer token in a second one",
+                ErrorCode::MultipleAuthorizationFields,
+            )
+        },
+        WptNegative {
+            authorization: Some(vec![format!("Bearer {proof}")]),
+            ..wpt_neg(
+                "authorization-bearer",
+                "a valid proof, presented under the `Bearer` scheme instead of `WPT`",
+                ErrorCode::WrongScheme,
+            )
+        },
+        WptNegative {
+            authorization: Some(vec![SCHEME.to_owned()]),
+            // A verifier that reads the missing credentials as an empty JWT
+            // reports that instead.
+            also_expect: vec![ErrorCode::MalformedToken],
+            ..wpt_neg(
+                "authorization-without-a-proof",
+                "the `WPT` scheme name with no credentials after it",
+                ErrorCode::MalformedCredentials,
+            )
+        },
+    ]
 }
 
 /// The cases where the request does not carry the context tokens the proof binds.
@@ -715,6 +767,7 @@ pub fn wpt_vector(algorithm: Algorithm) -> WptVector {
             proof: Some(issue_wpt(&legacy_claims, &legacy_pop).expect("issue the EdDSA WPT")),
             wit: Some(legacy_wit),
             claims: Some(legacy_claims),
+            authorization: None,
         });
         negative.push(WptNegative {
             proof: Some(issue_wpt(&claims, &legacy_pop).expect("issue the mislabelled WPT")),
@@ -816,7 +869,18 @@ fn wpt_accepted(proof: &str, pop_key: &SigningKey) -> Vec<WptAccepted> {
         )),
         wit: None,
         claims: None,
+        authorization: None,
     })
+    // RFC 9110 Section 11.1: the scheme name is case-insensitive.
+    .chain([WptAccepted {
+        id: "scheme-name-lowercase".to_owned(),
+        description: "the scheme name is spelled `wpt`; scheme names are case-insensitive"
+            .to_owned(),
+        proof: None,
+        wit: None,
+        claims: None,
+        authorization: Some(vec![format!("wpt {proof}")]),
+    }])
     .collect()
 }
 

@@ -58,7 +58,7 @@ Every file, including the manifest, carries a `format` field:
 
 **v8 gave the `wit` and `wpt` vectors an `accepted` array**, as v3 did for httpsig. Each entry is an input that differs from the positive case and MUST still verify to the recorded claims: today, a token re-signed with `typ` spelled `application/wit+jwt` or in another case, which convey the same media type. The Ed25519 files also carry the deprecated `EdDSA` identifier (RFC 9864) on the accepted side: a WIT signed under it, and a WIT and proof that both name it. The rejections alone could not catch a verifier that compares `typ` as an exact string, or one that dropped `EdDSA` outright. A v7 reader skips the new cases and reports a pass having run fewer checks than the file asks for, which is why this is a version bump.
 
-**v9 added `trust_anchors` to the `wit` negatives, and `undecided` and `also_expect` to the `wpt` ones.** Every `wpt` negative now takes the proof-of-possession key from the WIT it presents. A v8 reader would accept both `trust_anchors` cases and check the forwarded proof against the wrong key.
+**v9 added `trust_anchors` to the `wit` negatives, and `undecided`, `also_expect` and `authorization` to the `wpt` ones.** The `accepted` cases of `wpt` may carry `authorization` as well. Every `wpt` negative now takes the proof-of-possession key from the WIT it presents. A v8 reader would accept both `trust_anchors` cases, check the forwarded proof against the wrong key, and never look at the `Authorization` field.
 
 Reject a file whose `format` you do not recognise rather than guessing at its shape. The version changes when the format changes, not when a vector is added.
 
@@ -114,6 +114,10 @@ In the `wpt` and `httpsig` suites, a case's own `verify_now` applies to the proo
 | `txn_token_binding_mismatch` | `tth` and the presented Txn-Token disagreed |
 | `other_token_binding_mismatch` | An `oth` entry disagreed with the presented context tokens, or named a header the recipient did not receive |
 | `lifetime_too_long` | The proof's remaining lifetime exceeded the maximum |
+| `missing_credentials` | The request carried no `Authorization` field |
+| `multiple_authorization_fields` | The request carried more than one `Authorization` field |
+| `wrong_scheme` | The `Authorization` credentials used a scheme other than `WPT` |
+| `malformed_credentials` | The `WPT` scheme was not followed by a single `token68` |
 | `missing_component` | A covered component was absent from the message |
 | `unsupported_component` | A component identifier was not supported |
 | `invalid_component_value` | A component value contained a bare CR or LF |
@@ -199,6 +203,8 @@ Note `wimse://example.org/a%2Fb` in `accept`: `%2F` encodes a **reserved** chara
 - Verify the full chain: verify `wit` against `issuer_verifying_key`, take the proof-of-possession key from its `cnf`, then verify `proof` against that key with `audience`, `wit`, and the context tokens the request carries: `txn_token`, and `other_tokens` as a map from lowercase header name to field value. Recovering the key from the WIT rather than from the vector is the point — it is what catches a break in the WIT-to-WPT binding.
 - Run every negative case through the same chain: verify the WIT it presents against `issuer_verifying_key` and take the key from that WIT's `cnf`. `no_txn_token: true` means the request carries no Txn-Token, and an empty `other_tokens` that it carries no other context token.
 - Run every `accepted` case through the full chain, as for the positive case: `proof` and `wit` replace the recorded ones when present, the key comes from that WIT's `cnf`, and verification MUST succeed and recover `claims` (or the case's own `claims`, when it carries them).
+
+When a negative or `accepted` case carries `authorization`, an array with every `Authorization` field value of the request, take the proof out of it in place of `proof`, then run the chain. The request must have exactly one such field, using the `WPT` scheme; an empty array is a request without the field. A verifier whose HTTP stack parses the field runs these against that stack.
 
 `Ed25519` and `EdDSA` are one signature scheme under two names, but they are not interchangeable everywhere. A WIT's issuer `alg` has nothing to agree with, so `issuer-alg-eddsa` verifies against the `Ed25519` anchor. A WPT's `alg` must string-equal the WIT's `cnf.jwk.alg`, so `cnf-and-proof-alg-eddsa` verifies while `proof-alg-not-the-cnf-alg`, an `EdDSA` proof for an `Ed25519` key, is rejected as `algorithm_mismatch`.
 
