@@ -2079,9 +2079,9 @@ fn mtls_edited_negatives(
     if ca_key.algorithm() == Algorithm::Es256 {
         negative.push(MtlsNegative {
             wic_der_b64u: Some(URL_SAFE_NO_PAD.encode(with_negative_r(
-                &ca,
-                &identifier,
-                &workload_key,
+                ca,
+                identifier,
+                workload_key,
             ))),
             ..mtls_neg(
                 "negative-integer-in-signature",
