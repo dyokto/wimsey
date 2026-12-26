@@ -817,10 +817,11 @@ const fn rfc9421_alg(algorithm: Algorithm) -> Option<&'static str> {
 /// # Errors
 ///
 /// Returns the corresponding [`HttpSigError`] for an unparsable field, a
-/// component covered more than once, a label mismatch, no or several WIMSE signatures, a missing covered header, an
-/// unexpected `alg` or an algorithm outside `accepted_algorithms`, a malformed or
-/// invalid signature, a missing required component, or a stale, expired,
-/// future-dated, or inverted-window signature.
+/// component covered more than once, a label mismatch, no or several WIMSE
+/// signatures, a missing covered header, an unexpected `alg` or an algorithm
+/// outside `accepted_algorithms`, a malformed or invalid signature, a missing
+/// required component, or a stale, expired, future-dated, or inverted-window
+/// signature.
 pub fn verify(
     message: &impl ComponentSource,
     signature_input: &str,
@@ -1926,7 +1927,6 @@ mod tests {
         assert!(matches!(err, Err(HttpSigError::Parse(_))));
     }
 
-    // Outside the profile, several signatures need a label to pick one.
     // RFC 9421 Section 2.5: a component identifier already in the signature base
     // is an error, for the signer and for the verifier.
     #[test]
@@ -1987,6 +1987,7 @@ mod tests {
         assert!(sign(&exchange, &components, &ed25519_params(), "sig1", &key).is_ok());
     }
 
+    // Outside the profile, several signatures need a label to pick one.
     #[test]
     fn plain_mode_selects_by_label() {
         let key = SigningKey::from_ed25519_seed(&[5u8; 32]);
