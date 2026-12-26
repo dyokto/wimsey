@@ -22,6 +22,10 @@ silently.
 
 - **Conformance format `wimse-conformance/v9`.** The `wit` negatives gained `trust_anchors`, the `wpt` ones `undecided` and `also_expect`, and every `wpt` negative takes the key from the WIT it presents.
 
+### Fixed
+
+- `wimsey-httpsig`: `sign`, `signature_base` and `verify` reject a component list that names one component twice, as RFC 9421 section 2.5 requires. They used to accept it. The httpsig vectors gain a `component-covered-twice` negative.
+
 ## [0.10.2] - 2026-12-05
 
 The first release from `dyokto/wimsey`. No API change: the pins move to the

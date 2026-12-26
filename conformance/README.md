@@ -120,7 +120,7 @@ In the `wpt` and `httpsig` suites, a case's own `verify_now` applies to the proo
 | `missing_required_component` | A component the verifier requires was not covered |
 | `invalid_time_window` | `expires` precedes `created` |
 | `too_old` | `created` is older than the verifier's maximum age |
-| `parse_error` | A structured field could not be parsed |
+| `parse_error` | A structured field could not be parsed, or the component list named one component twice |
 | `label_mismatch` | `Signature` had no member for the chosen label, or several signatures and no label to choose by (plain RFC 9421 only) |
 | `no_wimse_signature` | Several signatures, none tagged `wimse-workload-to-workload` |
 | `ambiguous_wimse_signature` | More than one signature tagged `wimse-workload-to-workload` |

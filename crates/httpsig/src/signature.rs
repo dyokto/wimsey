@@ -426,7 +426,14 @@ fn signature_base_from_params_str(
         ));
     }
     let mut base = String::new();
-    for component in components {
+    for (i, component) in components.iter().enumerate() {
+        // RFC 9421 Section 2.5: an identifier already in the base is an error.
+        if components[..i].contains(component) {
+            return Err(HttpSigError::Parse(format!(
+                "component `{}` is covered more than once",
+                component.quoted_id()
+            )));
+        }
         let value = message.component_value(component)?;
         // A bare CR or LF in a value would forge extra signature-base lines.
         if value.contains(['\r', '\n']) {
@@ -447,7 +454,8 @@ fn signature_base_from_params_str(
 ///
 /// # Errors
 ///
-/// Returns [`HttpSigError::MissingComponent`] if a covered header is absent.
+/// Returns [`HttpSigError::MissingComponent`] if a covered header is absent, or
+/// [`HttpSigError::Parse`] if a component is listed twice.
 pub fn signature_base(
     message: &impl ComponentSource,
     components: &[Component],
@@ -462,7 +470,8 @@ pub fn signature_base(
 ///
 /// # Errors
 ///
-/// Returns [`HttpSigError::MissingComponent`] if a covered header is absent.
+/// Returns [`HttpSigError::MissingComponent`] if a covered header is absent, or
+/// [`HttpSigError::Parse`] if a component is listed twice.
 pub fn sign(
     message: &impl ComponentSource,
     components: &[Component],
@@ -791,8 +800,8 @@ const fn rfc9421_alg(algorithm: Algorithm) -> Option<&'static str> {
 ///
 /// # Errors
 ///
-/// Returns the corresponding [`HttpSigError`] for an unparsable field, a label
-/// mismatch, no or several WIMSE signatures, a missing covered header, an
+/// Returns the corresponding [`HttpSigError`] for an unparsable field, a
+/// component covered more than once, a label mismatch, no or several WIMSE signatures, a missing covered header, an
 /// unexpected `alg` or an algorithm outside `accepted_algorithms`, a malformed or
 /// invalid signature, a missing required component, or a stale, expired,
 /// future-dated, or inverted-window signature.
@@ -1902,6 +1911,49 @@ mod tests {
     }
 
     // Outside the profile, several signatures need a label to pick one.
+    // RFC 9421 Section 2.5: a component identifier already in the signature base
+    // is an error, for the signer and for the verifier.
+    #[test]
+    fn rejects_a_component_covered_twice() {
+        let key = SigningKey::from_ed25519_seed(&[5u8; 32]);
+        let request = rfc_request();
+        let twice = [Component::Method, Component::Path, Component::Method];
+        assert!(matches!(
+            sign(&request, &twice, &ed25519_params(), "sig1", &key),
+            Err(HttpSigError::Parse(_))
+        ));
+
+        // Another signer's base, validly signed, so only the repeat is wrong.
+        let params_value = r#"("@method" "@path" "@method");created=1700000000"#;
+        let base = format!(
+            "\"@method\": POST\n\"@path\": /foo\n\"@method\": POST\n\
+             \"@signature-params\": {params_value}"
+        );
+        let err = verify(
+            &request,
+            &format!("sig1={params_value}"),
+            &format!("sig1=:{}:", STANDARD.encode(key.sign(base.as_bytes()))),
+            &key.verifying_key(),
+            &VerifyConfig::default(),
+        );
+        assert!(matches!(err, Err(HttpSigError::Parse(_))), "{err:?}");
+    }
+
+    // `"@method"` and `"@method";req` name different values.
+    #[test]
+    fn allows_one_component_under_different_parameters() {
+        let key = SigningKey::from_ed25519_seed(&[5u8; 32]);
+        let response = rfc_response();
+        let request = rfc_request();
+        let exchange = HttpExchange {
+            response: &response,
+            request: &request,
+        };
+        let content_type = Component::header("content-type");
+        let components = [content_type.clone(), Component::Req(Box::new(content_type))];
+        assert!(sign(&exchange, &components, &ed25519_params(), "sig1", &key).is_ok());
+    }
+
     #[test]
     fn plain_mode_selects_by_label() {
         let key = SigningKey::from_ed25519_seed(&[5u8; 32]);
