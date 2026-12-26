@@ -17,10 +17,11 @@ silently.
   extension the verifier does not understand (`unsupported_critical`, RFC 7515
   section 4.1.11).
 - Conformance: negatives for a WIT signed by another trust domain's issuer and for an unknown trust domain; a WPT forwarded beside the next hop's WIT and one presented to another path; and an expired signature, a rewritten method and an added query for httpsig.
+- Conformance: the `Authorization` field that carries a WPT. The `wpt` vectors accept a lowercase scheme name and reject a request with no field, with a second one, with the `Bearer` scheme, and with no proof after `WPT`. Four error codes are new: `missing_credentials`, `multiple_authorization_fields`, `wrong_scheme` and `malformed_credentials`.
 
 ### Changed
 
-- **Conformance format `wimse-conformance/v9`.** The `wit` negatives gained `trust_anchors`, the `wpt` ones `undecided` and `also_expect`, and every `wpt` negative takes the key from the WIT it presents.
+- **Conformance format `wimse-conformance/v9`.** The `wit` negatives gained `trust_anchors`, the `wpt` ones `undecided`, `also_expect` and `authorization`, the `wpt` accepted cases `authorization`, and every `wpt` negative takes the key from the WIT it presents.
 
 ### Fixed
 

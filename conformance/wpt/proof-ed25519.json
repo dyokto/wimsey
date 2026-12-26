@@ -119,6 +119,43 @@
       "other_tokens": {}
     },
     {
+      "id": "authorization-absent",
+      "description": "the request carries no `Authorization` field",
+      "expect": "missing_credentials",
+      "authorization": []
+    },
+    {
+      "id": "authorization-twice",
+      "description": "a valid proof in one `Authorization` field and a bearer token in a second one",
+      "expect": "multiple_authorization_fields",
+      "authorization": [
+        "WPT eyJ0eXAiOiJ3cHQrand0IiwiYWxnIjoiRWQyNTUxOSJ9.eyJhdWQiOiJodHRwczovL3dvcmtsb2FkLmV4YW1wbGUuY29tL3BhdGgiLCJleHAiOjE3MDAwMDAzMDAsImp0aSI6IjAxMjM0NTY3ODlhYmNkZWYiLCJ3dGgiOiI0NzhneVNBcVBDZThwZENBdXp0OFBaTkJsOEhRc2VjNkV3RVk1Rzlmd1hrIiwidHRoIjoid05xUEdUUzN2cDRaNTlzMklvd1FHeDJJeHBUREdjVk9zaGpqM3c1WXlNdyIsIm90aCI6eyJjdHgtdG9rZW4iOiIyTHpZME5IM1VKOXhsb0ZvaXZmQ2NGZUlEM1R2RXpiMVlqaDdua2pFb2dnIn19.Vv-KQqeDwrLMg2BzING2oVgkiWJEPQ2CbsJTSYWMTV6tFPgmbm50Bege7op5OAVaFP8XEDxUg6og3_Q380qvDg",
+        "Bearer not-a-proof"
+      ],
+      "also_expect": [
+        "wrong_scheme"
+      ]
+    },
+    {
+      "id": "authorization-bearer",
+      "description": "a valid proof, presented under the `Bearer` scheme instead of `WPT`",
+      "expect": "wrong_scheme",
+      "authorization": [
+        "Bearer eyJ0eXAiOiJ3cHQrand0IiwiYWxnIjoiRWQyNTUxOSJ9.eyJhdWQiOiJodHRwczovL3dvcmtsb2FkLmV4YW1wbGUuY29tL3BhdGgiLCJleHAiOjE3MDAwMDAzMDAsImp0aSI6IjAxMjM0NTY3ODlhYmNkZWYiLCJ3dGgiOiI0NzhneVNBcVBDZThwZENBdXp0OFBaTkJsOEhRc2VjNkV3RVk1Rzlmd1hrIiwidHRoIjoid05xUEdUUzN2cDRaNTlzMklvd1FHeDJJeHBUREdjVk9zaGpqM3c1WXlNdyIsIm90aCI6eyJjdHgtdG9rZW4iOiIyTHpZME5IM1VKOXhsb0ZvaXZmQ2NGZUlEM1R2RXpiMVlqaDdua2pFb2dnIn19.Vv-KQqeDwrLMg2BzING2oVgkiWJEPQ2CbsJTSYWMTV6tFPgmbm50Bege7op5OAVaFP8XEDxUg6og3_Q380qvDg"
+      ]
+    },
+    {
+      "id": "authorization-without-a-proof",
+      "description": "the `WPT` scheme name with no credentials after it",
+      "expect": "malformed_credentials",
+      "authorization": [
+        "WPT"
+      ],
+      "also_expect": [
+        "malformed_token"
+      ]
+    },
+    {
       "id": "forwarded-by-the-next-hop",
       "description": "the workload that received the proof forwards it with its own WIT, instead of issuing a proof with its own key",
       "expect": "invalid_signature",
@@ -144,6 +181,13 @@
       "id": "typ-in-another-case",
       "description": "media type names compare case-insensitively",
       "proof": "eyJhbGciOiJFZDI1NTE5IiwidHlwIjoiQXBwbGljYXRpb24vV1BUK0pXVCJ9.eyJhdWQiOiJodHRwczovL3dvcmtsb2FkLmV4YW1wbGUuY29tL3BhdGgiLCJleHAiOjE3MDAwMDAzMDAsImp0aSI6IjAxMjM0NTY3ODlhYmNkZWYiLCJ3dGgiOiI0NzhneVNBcVBDZThwZENBdXp0OFBaTkJsOEhRc2VjNkV3RVk1Rzlmd1hrIiwidHRoIjoid05xUEdUUzN2cDRaNTlzMklvd1FHeDJJeHBUREdjVk9zaGpqM3c1WXlNdyIsIm90aCI6eyJjdHgtdG9rZW4iOiIyTHpZME5IM1VKOXhsb0ZvaXZmQ2NGZUlEM1R2RXpiMVlqaDdua2pFb2dnIn19.gLN0323edV3oB7lSLdq-OEIHvWwpamWu4q0W2ZUWDefj1m2UvCne2_jywYJE5If63vxt3Zxr29I2dPMgdub8Aw"
+    },
+    {
+      "id": "scheme-name-lowercase",
+      "description": "the scheme name is spelled `wpt`; scheme names are case-insensitive",
+      "authorization": [
+        "wpt eyJ0eXAiOiJ3cHQrand0IiwiYWxnIjoiRWQyNTUxOSJ9.eyJhdWQiOiJodHRwczovL3dvcmtsb2FkLmV4YW1wbGUuY29tL3BhdGgiLCJleHAiOjE3MDAwMDAzMDAsImp0aSI6IjAxMjM0NTY3ODlhYmNkZWYiLCJ3dGgiOiI0NzhneVNBcVBDZThwZENBdXp0OFBaTkJsOEhRc2VjNkV3RVk1Rzlmd1hrIiwidHRoIjoid05xUEdUUzN2cDRaNTlzMklvd1FHeDJJeHBUREdjVk9zaGpqM3c1WXlNdyIsIm90aCI6eyJjdHgtdG9rZW4iOiIyTHpZME5IM1VKOXhsb0ZvaXZmQ2NGZUlEM1R2RXpiMVlqaDdua2pFb2dnIn19.Vv-KQqeDwrLMg2BzING2oVgkiWJEPQ2CbsJTSYWMTV6tFPgmbm50Bege7op5OAVaFP8XEDxUg6og3_Q380qvDg"
+      ]
     },
     {
       "id": "cnf-and-proof-alg-eddsa",
