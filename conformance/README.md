@@ -58,7 +58,7 @@ Every file, including the manifest, carries a `format` field:
 
 **v8 gave the `wit` and `wpt` vectors an `accepted` array**, as v3 did for httpsig. Each entry is an input that differs from the positive case and MUST still verify to the recorded claims: today, a token re-signed with `typ` spelled `application/wit+jwt` or in another case, which convey the same media type. The Ed25519 files also carry the deprecated `EdDSA` identifier (RFC 9864) on the accepted side: a WIT signed under it, and a WIT and proof that both name it. The rejections alone could not catch a verifier that compares `typ` as an exact string, or one that dropped `EdDSA` outright. A v7 reader skips the new cases and reports a pass having run fewer checks than the file asks for, which is why this is a version bump.
 
-**v9 added trust anchors per trust domain, and a mark for what the drafts have not settled.** A `wit` negative may carry `trust_anchors`, which the verifier must choose from by the trust domain of `sub`. A `wpt` negative may carry `undecided`. Every `wpt` negative now takes the proof-of-possession key from its WIT, as the positive case always did: `forwarded-by-the-next-hop` presents a WIT with another key in it. A v8 reader would ignore `trust_anchors` and accept both tokens, and would check the forwarded proof against the wrong key and report the wrong reason.
+**v9 added trust anchors per trust domain, and a mark for what the drafts have not settled.** A `wit` negative may carry `trust_anchors`, which the verifier must choose from by the trust domain of `sub`. A `wpt` negative may carry `undecided` and `also_expect`. Every `wpt` negative now takes the proof-of-possession key from its WIT, as the positive case always did: `forwarded-by-the-next-hop` presents a WIT with another key in it. A v8 reader would ignore `trust_anchors` and accept both tokens, and would check the forwarded proof against the wrong key and report the wrong reason.
 
 Reject a file whose `format` you do not recognise rather than guessing at its shape. The version changes when the format changes, not when a vector is added.
 
@@ -89,6 +89,8 @@ Every vector has a `negative` array. Each entry records **only the fields it ove
 ```
 
 In the `wpt` and `httpsig` suites, a case's own `verify_now` is the time for the proof or signature only. Verify the WIT at the file's `verify_now`: `created-in-future` in `httpsig` runs one second before the WIT's `iat` as well, and has to fail on the signature. Verify with no clock-skew tolerance: the time cases sit one second outside the window.
+
+A `wpt` case may also carry `also_expect`, a list of codes that are as correct as `expect`. It is there when the input breaks more than one rule and the draft does not say which to check first.
 
 `expect` is a language-neutral error code, not a Rust error name. Map it onto whatever your verifier returns.
 
@@ -155,7 +157,7 @@ No vector records `unmapped`. The runner reports that code when an implementatio
 
 ### Cases the drafts have not settled
 
-A negative case with an `undecided` field is one where the pinned draft is ambiguous and an upstream issue is open. The field is the URL of the upstream issue. `wimsey` rejects the input and its runner checks that, but an implementation that accepts it does not contradict the draft: report the case separately and do not count it as a failure. When the issue closes, the mark goes or the case changes.
+A negative case with an `undecided` field is one where the pinned draft is ambiguous and an upstream issue is open. The field is the URL of the upstream issue. `wimsey` rejects the input and its runner checks that, but an implementation that accepts it does not contradict the draft: report the case separately and do not count it as a failure. Rejecting it with a code other than `expect` is still a failure. When the issue closes, the mark goes or the case changes.
 
 Today that is `txn-token-absent` in the `wpt` vectors. Section 2 of `draft-ietf-wimse-wpt-02` says to check `tth` when the request carries a Txn-Token, and does not say what to do with a `tth` when it carries none.
 
@@ -205,7 +207,7 @@ Note `wimse://example.org/a%2Fb` in `accept`: `%2F` encodes a **reserved** chara
 
 `Ed25519` and `EdDSA` are one signature scheme under two names, but they are not interchangeable everywhere. A WIT's issuer `alg` has nothing to agree with, so `issuer-alg-eddsa` verifies against the `Ed25519` anchor. A WPT's `alg` must string-equal the WIT's `cnf.jwk.alg`, so `cnf-and-proof-alg-eddsa` verifies while `proof-alg-not-the-cnf-alg`, an `EdDSA` proof for an `Ed25519` key, is rejected as `algorithm_mismatch`.
 
-`forwarded-by-the-next-hop` and `audience-mismatch` are the two ways a hop can pass on a proof instead of issuing its own: beside its own WIT, where the key is wrong, or with the original WIT, where `aud` names the hop and not the service after it. The forwarded proof also has the wrong `wth`. The recorded reason is `invalid_signature` because `wimsey` checks the signature first; the draft sets no order, so `wit_binding_mismatch` is a correct answer to this case too.
+`forwarded-by-the-next-hop` and `audience-mismatch` are the two ways a hop can pass on a proof instead of issuing its own: beside its own WIT, where the key is wrong, or with the original WIT, where `aud` names the hop and not the service after it. The forwarded proof also has the wrong `wth`. The draft sets no order between the two checks, so the case expects `invalid_signature` and lists `wit_binding_mismatch` in `also_expect`.
 
 Note `wit-binding-mismatch`: the substituted WIT is itself perfectly valid and signed by the same issuer for the same key. Only `wth` distinguishes them. An implementation that checks the signature but not the binding will pass everything else and fail here.
 

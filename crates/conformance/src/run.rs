@@ -621,7 +621,10 @@ fn run_wpt_negatives(vector: &WptVector, name: &str, report: &mut Report) {
             let actual = verify_wpt(proof, &verified_wit.pop_key, &validation)
                 .map(|_| ())
                 .map_err(|e| ErrorCode::from(&e));
-            expect_reject(case.expect, actual)
+            match actual {
+                Err(found) if case.also_expect.contains(&found) => Ok(()),
+                actual => expect_reject(case.expect, actual),
+            }
         });
         report.record(name, &format!("reject/{}", case.id), outcome);
     }

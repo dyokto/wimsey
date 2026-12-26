@@ -20,7 +20,7 @@ silently.
 
 ### Changed
 
-- **Conformance format `wimse-conformance/v9`.** A `wit` negative may carry `trust_anchors`, a `wpt` negative may carry `undecided` (the upstream issue, where the draft does not settle the case), and every `wpt` negative takes the key from the WIT it presents. `conformance/README.md` says what a v8 reader gets wrong.
+- **Conformance format `wimse-conformance/v9`.** A `wit` negative may carry `trust_anchors`, a `wpt` negative may carry `undecided` (the upstream issue, where the draft does not settle the case) and `also_expect` (other correct reasons), and every `wpt` negative takes the key from the WIT it presents. `conformance/README.md` says what a v8 reader gets wrong.
 
 ## [0.10.2] - 2026-12-05
 

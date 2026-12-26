@@ -509,6 +509,10 @@ pub struct WptNegative {
     /// presents none, which is distinct from omitting the field.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub other_tokens: Option<BTreeMap<String, String>>,
+    /// Other reasons that are equally correct, when the input breaks more than
+    /// one rule and the draft sets no order between them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub also_expect: Vec<ErrorCode>,
     /// The upstream issue, when the pinned draft does not settle that this
     /// input must be rejected.
     #[serde(default, skip_serializing_if = "Option::is_none")]

@@ -157,6 +157,7 @@ fn wpt_neg(id: &str, description: &str, expect: ErrorCode) -> WptNegative {
         txn_token: None,
         no_txn_token: false,
         other_tokens: None,
+        also_expect: Vec::new(),
         undecided: None,
     }
 }
@@ -609,6 +610,8 @@ fn forwarded_proof_negative(issuer_key: &SigningKey) -> WptNegative {
     .expect("issue the next hop's WIT");
     WptNegative {
         wit: Some(next_hop_wit),
+        // `wth` names the original WIT, so that check fails as well.
+        also_expect: vec![ErrorCode::WitBindingMismatch],
         ..wpt_neg(
             "forwarded-by-the-next-hop",
             "the workload that received the proof forwards it with its own WIT, instead of \
