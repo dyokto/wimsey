@@ -28,3 +28,11 @@ updates:
       actions-all:
         patterns:
           - "*"
+
+  - package-ecosystem: npm
+    directory: /website
+    schedule:
+      interval: monthly
+    groups:
+      npm:
+        patterns: ["*"]
