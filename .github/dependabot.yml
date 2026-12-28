@@ -37,3 +37,15 @@ updates:
       npm:
         patterns: ["*"]
         update-types: [minor, patch]
+
+  - package-ecosystem: cargo
+    directory: /fuzz
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "deps(fuzz)"
+    groups:
+      fuzz-minor-and-patch:
+        update-types:
+          - minor
+          - patch
