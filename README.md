@@ -6,37 +6,33 @@
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/dyokto/wimsey/badge)](https://scorecard.dev/viewer/?uri=github.com/dyokto/wimsey)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 
-**A vendor-neutral reference implementation of the IETF [WIMSE](https://datatracker.ietf.org/wg/wimse/about/) workload-identity specs, in Rust.**
+wimsey is a reference implementation, in Rust, of the IETF [WIMSE](https://datatracker.ietf.org/wg/wimse/about/) drafts, which define how workloads prove their identity to each other. It comes with a library crate per draft, a command-line tool, and [conformance vectors](conformance/README.md) for testing other implementations.
 
-WIMSE (Workload Identity in Multi System Environments) standardizes how software workloads prove their identity to one another. The working group publishes specifications but no reference code. `wimsey` implements the drafts and ships cross-implementation conformance vectors that any vendor can validate against.
-
-`wimsey` is listed in the Implementation Status sections of [draft-ietf-wimse-workload-creds-03](https://datatracker.ietf.org/doc/html/draft-ietf-wimse-workload-creds-03#section-8) and [draft-ietf-wimse-http-signature-09](https://datatracker.ietf.org/doc/html/draft-ietf-wimse-http-signature-09#section-4).
+It is listed in the Implementation Status sections of [draft-ietf-wimse-workload-creds-03](https://datatracker.ietf.org/doc/html/draft-ietf-wimse-workload-creds-03#section-8) and [draft-ietf-wimse-http-signature-09](https://datatracker.ietf.org/doc/html/draft-ietf-wimse-http-signature-09#section-4).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="demo/demo-dark.gif">
   <img alt="wimsey-demo run end to end: service A gets a WIT and signs a request to service B; a middlebox that only adds a header is accepted, the same middlebox rewriting the path to /admin or swapping the body is rejected; the same identity then verifies as a WPT, where a replayed proof and a bearer token are refused, and over mTLS as a WIC, where an unrelated CA is refused" src="demo/demo-light.gif" width="800">
 </picture>
 
-> **Pre-alpha.** The specs are Internet-Drafts (no RFC yet) and `wimsey` pins specific draft revisions in [`SPEC-MAP.md`](SPEC-MAP.md). Not production-ready.
+> [!IMPORTANT]
+> wimsey is pre-alpha and not production-ready. The specs are Internet-Drafts, not RFCs. [SPEC-MAP.md](SPEC-MAP.md) pins the revisions and lists [where the code does not meet them](SPEC-MAP.md#known-divergences).
 
 ## Quick start
 
 The [quick start](docs/quickstart.md) goes from install to one refused and one accepted proof, offline. Docs site: <https://dyokto.github.io/wimsey/>.
 
-To run the whole trust chain end to end:
+To run the demo:
 
 ```bash
 cargo run -p wimsey-demo
 ```
 
-It issues a WIT, signs a request with the proof-of-possession key, forwards it through a middlebox that reads and annotates the request, verifies it at the far end, and then shows the same middlebox rerouting the request and being refused. Every step asserts, so it is also a CI gate.
+It issues a WIT, signs a request, sends it through a middlebox that adds a header, and verifies it at the far end. Then the same middlebox reroutes the request and is refused.
 
-To drive the pieces yourself:
+With the CLI (`brew install kanywst/tap/wimsey` or `cargo install wimsey-cli --locked`):
 
 ```bash
-# Install the CLI once (or prefix each command with `cargo run -p wimsey-cli --`).
-cargo install --path crates/cli
-
 # An issuer key and a workload proof-of-possession key.
 wimsey key generate --out issuer.jwk
 wimsey key generate --out pop.jwk
@@ -70,22 +66,17 @@ wimsey wic issue --ca-key ca.jwk --key pop.jwk \
 wimsey wic verify --cert wic.pem --ca ca.pem
 ```
 
-Both algorithms work everywhere: pass `--alg ES256` to `key generate` and the rest follows. Run `wimsey --help` for the whole surface, or start the experimental issuer with `cargo run -p wimsey-issuer`.
+Keys are Ed25519 by default; pass `--alg ES256` to `key generate` for P-256. `cargo run -p wimsey-issuer` starts an [experimental HTTP issuer](crates/issuer/README.md), which does no attestation and issues a WIT to anyone who asks.
 
-## Isn't that what SPIRE does?
+## wimsey and SPIRE
 
-SPIRE is a workload identity *platform*: it attests workloads, manages a CA, and delivers credentials at runtime. `wimsey` is not that, and is not trying to be. It is two narrower things:
+If you run workload identity in production, use SPIRE. It attests workloads, manages a CA and delivers credentials at runtime; wimsey is not a platform like that. Use wimsey if you are implementing the WIMSE drafts or want to test an implementation of them. For each negative case, the conformance vectors name the reason it must be rejected, so rejecting it for another reason is also a failure.
 
-- **An executable reading of the WIMSE drafts.** The working group publishes specifications and no reference code, so the only way to find out what a sentence means today is to implement it. Each crate pins one draft revision, and where the code does not meet its pinned draft that is [written down](SPEC-MAP.md#known-divergences) rather than left implied.
-- **Conformance vectors any implementation can be held to.** `conformance/` records inputs, the exact bytes they must produce, and, for every negative case, a language-neutral code naming *why* it must be rejected. Rejecting an expired token because the payload failed to parse is still wrong, and a byte-diff of your own output will never tell you so.
-
-So the relationship is complementary. SPIFFE identifiers are first-class here (`spiffe://` parses alongside the newer `wimse://` scheme), the WIC is the X.509-SVID shape, and the bundled issuer is scoped to reference and experimentation: it exists to exercise the protocol, not to replace SPIRE.
-
-If you are running workload identity in production today, use SPIRE. If you are implementing the WIMSE drafts, or want to check an implementation against somebody else's reading of them, that is what this is for.
+wimsey accepts `spiffe://` identifiers as well as `wimse://`, and its WIC has the shape of an X.509-SVID.
 
 ## How it works
 
-A workload gets a signed **Workload Identity Token (WIT)** from an issuer, then proves possession of its key whenever it calls a peer.
+A workload gets a signed Workload Identity Token (WIT) from an issuer, then proves possession of its key whenever it calls a peer.
 
 ```mermaid
 flowchart LR
@@ -95,11 +86,11 @@ flowchart LR
     P -- "4 - verify the WIT, then the proof" --> P
 ```
 
-The proof of possession is one of three interchangeable bindings:
+The proof of possession is one of:
 
-- a **Workload Proof Token (WPT)**: a DPoP-style JWT bound to the WIT;
-- an **RFC 9421 HTTP Message Signature** over the request carrying the WIT;
-- **mutual TLS** with a **Workload Identity Certificate (WIC)**, the X.509-SVID shape SPIFFE uses.
+- a Workload Proof Token (WPT), a DPoP-style JWT bound to the WIT
+- an RFC 9421 HTTP Message Signature over the request that carries the WIT
+- mutual TLS with a Workload Identity Certificate (WIC)
 
 ## Components
 
@@ -130,18 +121,22 @@ The [conformance vectors](conformance/README.md) cover these revisions:
 ## Documentation
 
 - [Quick start](docs/quickstart.md): install, then issue a WIT and see its proof refused and accepted.
-- [Roadmap](ROADMAP.md): the phased plan toward CNCF Sandbox readiness.
+- [Roadmap](ROADMAP.md)
 - [Spec map](SPEC-MAP.md): the pinned IETF draft revisions per crate.
 - [CNCF Sandbox readiness](docs/cncf-sandbox.md): criteria checklist and draft application.
-- [Conformance vectors](conformance/README.md): the cross-implementation vector format, for other WIMSE implementations.
-- [Implementation status](docs/implementation-status.md): the RFC 7942 entries for the WIMSE drafts, kept in step with what the code actually does.
-- [Fuzzing](fuzz/README.md): the parser fuzz targets and how to run them for longer than CI does.
+- [Conformance vectors](conformance/README.md): the cross-implementation vector format.
+- [Implementation status](docs/implementation-status.md): the RFC 7942 entries for the WIMSE drafts.
+- [Fuzzing](fuzz/README.md): the parser fuzz targets and how to run them.
 - [Releasing](RELEASING.md): cadence, versioning, and how to verify a release's signatures and SBOM.
 - [Changelog](CHANGELOG.md).
 
-## Community
+## Contributing
 
-Contributions are welcome under the [DCO](CONTRIBUTING.md). Please read the [Code of Conduct](CODE_OF_CONDUCT.md), the [governance](GOVERNANCE.md) and [maintainers](MAINTAINERS.md), and the [security policy](SECURITY.md). Using `wimsey`? Add yourself to [`ADOPTERS.md`](ADOPTERS.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md); commits need a DCO sign-off. [GOVERNANCE.md](GOVERNANCE.md), [MAINTAINERS.md](MAINTAINERS.md) and the [Code of Conduct](CODE_OF_CONDUCT.md) cover the rest. If you use wimsey, add yourself to [ADOPTERS.md](ADOPTERS.md).
+
+## Security
+
+Report vulnerabilities privately, as described in [SECURITY.md](SECURITY.md).
 
 ## License
 
