@@ -10,6 +10,8 @@ silently.
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-30
+
 ### Added
 
 - Conformance: an `unknown-critical-header` negative in the `wit` and `wpt`
@@ -31,6 +33,7 @@ silently.
 - `wimsey httpsig`: `--query` drops one leading `?` instead of all of them, so `??a=1` no longer signs and verifies as `?a=1`.
 - `wimsey httpsig sign --help` no longer says that `--aud` has a default. The option is required.
 - `wimsey-mtls`: `verify` rejects an ECDSA signature whose `r` or `s` is encoded as a negative INTEGER. It used to read the value as positive, so a signed certificate had a second encoding that also verified.
+- The `wimsey` binaries are built with `serde_json` 1.0.157, which fixes RUSTSEC-2026-0649, RUSTSEC-2026-0650 and RUSTSEC-2026-0659.
 - `wimsey-mtls`: `verify` rejects a WIC with a critical extension it does not know, as RFC 5280 section 4.2 requires, with the new `MtlsError::UnsupportedCriticalExtension`. It used to ignore the extension.
 
 ## [0.10.2] - 2026-12-05
@@ -728,7 +731,8 @@ public API.
 - Project governance, security policy, contributing guide (DCO), and OpenSSF
   Scorecard automation.
 
-[Unreleased]: https://github.com/dyokto/wimsey/compare/v0.10.2...HEAD
+[Unreleased]: https://github.com/dyokto/wimsey/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/dyokto/wimsey/compare/v0.10.2...v0.11.0
 [0.10.2]: https://github.com/dyokto/wimsey/compare/v0.10.1...v0.10.2
 [0.10.1]: https://github.com/dyokto/wimsey/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/dyokto/wimsey/compare/v0.9.0...v0.10.0
