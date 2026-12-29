@@ -4,6 +4,7 @@ export default {
   owner: 'dyokto',
   name: 'wimsey',
   license: 'Apache-2.0',
+  css: './src/styles/site.css',
   description:
     'A reference implementation of the IETF WIMSE workload identity drafts in Rust: WIT, WPT, HTTP signatures and mTLS, with conformance vectors.',
   tagline: ['The WIMSE drafts,', 'as running code.'],
