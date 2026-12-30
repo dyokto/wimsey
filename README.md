@@ -1,4 +1,6 @@
-<img src="https://raw.githubusercontent.com/dyokto/.github/main/assets/projects/wimsey.png" width="96" alt="wimsey">
+<!-- site:skip -->
+<img src="https://raw.githubusercontent.com/dyokto/.github/main/assets/projects/wimsey.png" alt="wimsey" width="150" align="right">
+<!-- /site:skip -->
 
 # wimsey
 
