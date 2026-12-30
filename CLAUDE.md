@@ -5,8 +5,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## What this is
 
 `wimsey` is a vendor-neutral reference implementation, in Rust, of the IETF **WIMSE**
-(Workload Identity in Multi System Environments) drafts. It targets CNCF-Sandbox quality:
-spec-faithful, deterministic, and validated against cross-implementation conformance vectors.
+(Workload Identity in Multi System Environments) drafts, validated against
+cross-implementation conformance vectors.
 
 ## Commands
 

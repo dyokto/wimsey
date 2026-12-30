@@ -1,7 +1,6 @@
 # Roadmap
 
-The North Star is a clean, conformance-tested WIMSE implementation in a neutral
-home, ready to apply for **CNCF Sandbox**. Work proceeds in phases; each phase
+The goal is a conformance-tested WIMSE implementation in a neutral home. Work proceeds in phases; each phase
 has a verification gate that must be green before the next begins. Each phase
 carries a **Status** line; re-check it against the code whenever the roadmap is
 reviewed, since a stale status misleads more than a missing one.
@@ -80,24 +79,21 @@ reviewed, since a stale status misleads more than a missing one.
   has run the httpsig vectors against their own RFC 9421 implementation. There
   is no Go interop job in CI yet, so the gate is not met.
 
-## Phase 6 — CNCF Sandbox readiness
+## Phase 6 — Project health
 
-- Move to a neutral org (done: `dyokto/wimsey`); finalise governance,
-  maintainers and adopters.
+- Move to a neutral org; recruit a second maintainer.
 - OpenSSF Best Practices badge and Scorecard in CI.
 - Engage the WIMSE WG; get listed in the drafts' RFC 7942 implementation
   status sections.
-- File the CNCF Sandbox application.
-- **Gate:** Sandbox application submitted.
+- **Gate:** a second maintainer and the OpenSSF Best Practices badge.
 - **Status: in progress.** Done: OpenSSF Scorecard in CI, listed in the
   Implementation Status sections of `http-signature` and `workload-creds`, and
   moved to the neutral `dyokto` org. Open: second maintainer, OpenSSF Best
-  Practices badge, the application itself.
+  Practices badge.
 
 ## Known risks
 
-- **Single maintainer.** Sandbox values vendor-neutral governance and a
-  committer base beyond one person. Mitigation: recruit a second maintainer
+- **Single maintainer.** Mitigation: recruit a second maintainer
   early and engage the WG and the SPIFFE community.
 - **Overlap with SPIFFE/SPIRE.** Mitigation: scope the issuer as
   reference/experimentation only and interoperate via the SPIFFE Workload API

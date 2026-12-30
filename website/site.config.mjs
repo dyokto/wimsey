@@ -17,9 +17,6 @@ export default {
   primaryDoc: { slug: 'spec-map', label: 'Spec map' },
   verify:
     'Each release has a cosign-signed SHA256SUMS, a Sigstore bundle per asset, an SPDX SBOM and SLSA build provenance.',
-  // docs/cncf-sandbox.md is left off the site: it is the draft of the CNCF
-  // Sandbox application, not documentation for users. The README still links it
-  // on GitHub.
   pages: [
     { src: 'docs/quickstart.md', slug: 'quickstart' },
     { src: 'README.md', slug: 'overview', title: 'Overview' },

@@ -8,9 +8,9 @@ This file lists the current maintainers of `wimsey`.
 
 ## Help wanted
 
-`wimsey` is actively seeking maintainers from additional organizations to
-preserve vendor neutrality — a prerequisite for a neutral home such as CNCF
-Sandbox. If you work on workload identity (SPIFFE/SPIRE, Teleport, Defakto,
-Cofide, or elsewhere) and want to help, please open an issue.
+`wimsey` is looking for maintainers from other organizations, so that it does
+not depend on one person or one vendor. If you work on workload identity
+(SPIFFE/SPIRE, Teleport, Defakto, Cofide, or elsewhere) and want to help, please
+open an issue.
 
 See [`GOVERNANCE.md`](GOVERNANCE.md) for how maintainers are added.
