@@ -52,7 +52,8 @@ the code.
   signed responses, tag-based selection alongside an intermediary's own
   signature, the `CONNECT` exception and multi-valued audience matching.
   `wimsey-mtls` issues and verifies the WIC but does not depend on `rustls`.
-  Wiring it into a TLS stack and PKIX chain building are left to the caller (`SPEC-MAP.md`, Known divergences).
+  Wiring it into a TLS stack and PKIX chain building are left to the caller
+  (`SPEC-MAP.md`, Known divergences).
 
 ## Phase 4: Issuer, CLI and demo
 
@@ -62,8 +63,8 @@ the code.
 - An end-to-end demo: two services and a middlebox (`cargo run -p wimsey-demo`).
 - **Gate:** the end-to-end demo runs green in CI.
 - **Status: gate met, one item open.** The demo asserts at every step and CI
-  runs it. The issuer exists
-  (`POST /wit`, `GET /jwks`) but the SPIFFE Workload API shim does not.
+  runs it. The issuer exists (`POST /wit`, `GET /jwks`) but the SPIFFE Workload
+  API shim does not.
 
 ## Phase 5: Interop and conformance
 
@@ -92,8 +93,8 @@ the code.
 
 ## Known risks
 
-- **Single maintainer.** Mitigation: recruit a second maintainer
-  early and engage the WG and the SPIFFE community.
+- **Single maintainer.** Mitigation: recruit a second maintainer early and
+  engage the WG and the SPIFFE community.
 - **Overlap with SPIFFE/SPIRE.** Mitigation: scope the issuer as
   reference/experimentation only and interoperate via the SPIFFE Workload API
   rather than replacing SPIRE.

@@ -22,58 +22,58 @@ cargo install --path crates/cli        # installs the `wimsey` binary
 cargo run -p wimsey-issuer             # runs the experimental HTTP issuer
 ```
 
-CI (`.github/workflows/ci.yml`) gates on: fmt, clippy (`-D warnings`), tests, doctests,
-the end-to-end demo, `cargo-deny`, a short fuzz run, the conformance suite, conformance-vector freshness, and a DCO sign-off check on
-every PR commit.
+CI (`.github/workflows/ci.yml`) gates on: fmt, clippy (`-D warnings`), tests, doctests, the
+end-to-end demo, `cargo-deny`, a short fuzz run, the conformance suite, conformance-vector
+freshness, and a DCO sign-off check on every PR commit.
 
 ## Non-negotiable invariants
 
 These break silently or fail CI in non-obvious ways.
 
-- Conformance vectors are CI-gated twice. `wimsey-conformance` owns both the generator and
-  the runner, so the format has one definition. CI regenerates and diffs (any drift in the
-  recorded bytes fails), and also runs the suite (any change in accept/reject behaviour fails).
-  Every vector carries `negative` cases naming a language-neutral error code. An input rejected
-  for the wrong reason is a failure. Format spec: `conformance/README.md`.
+- Conformance vectors are CI-gated twice. `wimsey-conformance` owns both the generator and the
+  runner, so the format has one definition. CI regenerates and diffs (any drift in the recorded
+  bytes fails), and also runs the suite (any change in accept/reject behaviour fails). Every vector
+  carries `negative` cases naming a language-neutral error code. An input rejected for the wrong
+  reason is a failure. Format spec: `conformance/README.md`.
 
   ```bash
   cargo run -q -p wimsey-conformance -- run --dir conformance          # check
   cargo run -q -p wimsey-conformance -- generate --out conformance     # regenerate
   ```
 
-- Signing is deterministic by design. All signing is Ed25519
-  (RFC 8037; JOSE `alg` `Ed25519` per RFC 9864, with the deprecated `EdDSA` still accepted) or
-  ES256 with RFC 6979 nonces, both deterministic, so tokens and signatures are byte-for-byte reproducible.
-  Do not introduce non-deterministic crypto or randomize what a vector captures. Time is
-  injected (a `Validation`/verify config carries `now`) so time-dependent tests are
-  reproducible. Never call a wall clock inside verification logic.
+- Signing is deterministic by design. All signing is Ed25519 (RFC 8037; JOSE `alg` `Ed25519` per RFC
+  9864, with the deprecated `EdDSA` still accepted) or ES256 with RFC 6979 nonces, both
+  deterministic, so tokens and signatures are byte-for-byte reproducible. Do not introduce
+  non-deterministic crypto or randomize what a vector captures. Time is injected (a
+  `Validation`/verify config carries `now`) so time-dependent tests are reproducible. Never call a
+  wall clock inside verification logic.
 
-- `httpsig` is byte-exact. The RFC 9421 signature base (§2.5) is verified byte-for-byte
-  against the RFC's worked example, and verification reuses the received structured-field
-  parameter substring verbatim rather than re-serializing. Structured-field parsing is
-  quote-aware. Changing whitespace/quoting in the signature base will break interop and the vector.
+- `httpsig` is byte-exact. The RFC 9421 signature base (§2.5) is verified byte-for-byte against the
+  RFC's worked example, and verification reuses the received structured-field parameter substring
+  verbatim rather than re-serializing. Structured-field parsing is quote-aware. Changing
+  whitespace/quoting in the signature base will break interop and the vector.
 
 - There are two base64 alphabets. Tokens use URL-safe no-pad (`URL_SAFE_NO_PAD`); RFC 8941 byte
   sequences use standard base64. Don't unify these.
 
-- Every parser is fuzzed. `fuzz/` carries a target per untrusted-input
-  surface (the identifier, JWK, WIT, WPT, the `WPT` `Authorization` credentials,
-  `Signature-Input` and DER X.509), and CI runs each for 30 seconds against a corpus seeded from the conformance vectors
-  (`fuzz/seed-corpus.sh`). A new parser needs a new target. The
-  targets need nightly, which is why `fuzz/` is excluded from the workspace.
+- Every parser is fuzzed. `fuzz/` carries a target per untrusted-input surface (the identifier, JWK,
+  WIT, WPT, the `WPT` `Authorization` credentials, `Signature-Input` and DER X.509), and CI runs
+  each for 30 seconds against a corpus seeded from the conformance vectors (`fuzz/seed-corpus.sh`).
+  A new parser needs a new target. The targets need nightly, which is why `fuzz/` is excluded from
+  the workspace.
 
   ```bash
   ./fuzz/seed-corpus.sh
   cargo +nightly fuzz run httpsig_verify -- -max_total_time=600
   ```
 
-- Each crate targets one pinned Internet-Draft revision (see
-  `SPEC-MAP.md`). Bumping a pin is a reviewed change of its own. Nothing upstream announces
-  a revision, so `scripts/check-draft-revisions.sh` compares the pins against the editors'
-  submission tags and reports both a pin that has fallen behind and text the WG is editing but
-  has not published; `.github/workflows/draft-watch.yml` runs it monthly and files an issue.
-  `wimsey` is listed in the Implementation Status section of two of these drafts, so
-  `docs/implementation-status.md` has to be updated as the code changes.
+- Each crate targets one pinned Internet-Draft revision (see `SPEC-MAP.md`). Bumping a pin is a
+  reviewed change of its own. Nothing upstream announces a revision, so
+  `scripts/check-draft-revisions.sh` compares the pins against the editors' submission tags and
+  reports both a pin that has fallen behind and text the WG is editing but has not published;
+  `.github/workflows/draft-watch.yml` runs it monthly and files an issue. `wimsey` is listed in the
+  Implementation Status section of two of these drafts, so `docs/implementation-status.md` has to be
+  updated as the code changes.
 
   ```bash
   ./scripts/check-draft-revisions.sh   # needs an authenticated `gh`
@@ -95,10 +95,10 @@ A Rust workspace; each protocol element is one crate, layered by dependency:
 - `wimsey-httpsig`: the HTTP Message Signatures transport binding (RFC 9421 profile).
   The caller signs the request (including the WIT-bearing header) with its PoP key; the
   receiver recovers the key from the WIT `cnf` and verifies.
-- `wimsey-mtls`: the mTLS binding. Issues/verifies a Workload Identity Certificate (WIC):
-  an X.509 client cert (X.509-SVID shape) with the identifier in a URI SAN, signed by a workload
-  CA. `verify` intentionally checks only the directly provided CA.
-  Chain building and rustls wiring are the caller's job.
+- `wimsey-mtls`: the mTLS binding. Issues/verifies a Workload Identity Certificate (WIC): an X.509
+  client cert (X.509-SVID shape) with the identifier in a URI SAN, signed by a workload CA. `verify`
+  intentionally checks only the directly provided CA. Chain building and rustls wiring are the
+  caller's job.
 - `wimsey-cli` (`wimsey` binary): subcommands `key`, `wit`, `wpt`, `wic`, `httpsig`.
 - `wimsey-conformance` (`wimsey-conformance` binary): generates and runs the
   cross-implementation vectors under `conformance/`.
@@ -107,9 +107,9 @@ A Rust workspace; each protocol element is one crate, layered by dependency:
   `GET /healthz`. Binds `127.0.0.1` by default (not `0.0.0.0`) and warns loudly on ephemeral
   keys / no attestation. Reference/experimentation scope only.
 
-End to end: an issuer signs a WIT binding an identifier to a PoP key → the
-workload proves possession per-request with a WPT or an httpsig signature (HTTP) or a
-WIC (mTLS) → the peer recovers the PoP key from the WIT and verifies.
+End to end: an issuer signs a WIT binding an identifier to a PoP key → the workload proves
+possession per-request with a WPT or an httpsig signature (HTTP) or a WIC (mTLS) → the peer recovers
+the PoP key from the WIT and verifies.
 
 ## Conventions enforced by the workspace
 
