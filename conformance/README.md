@@ -29,7 +29,7 @@ conformance/
   mtls/wic-es256.json              draft-ietf-wimse-mutual-tls-03
 ```
 
-Every suite has one vector per signature algorithm. `ES256` is not extra credit:
+Every suite except `identifier`, which signs nothing, has one vector per signature algorithm. `ES256` is not extra credit:
 Section 5.1 of `draft-ietf-wimse-workload-creds` requires it of general-purpose
 implementations, and the draft's own example WIT is signed with it, so passing
 only the `ed25519` half is not passing.
@@ -225,13 +225,13 @@ Note `wit-binding-mismatch`: the substituted WIT is itself perfectly valid and s
 
 The responder is a different workload from the caller — a different identifier, a different WIT, a different key. `verified-with-the-requester-key` substitutes the request's WIT and must fail: a client that carries request-side identity state into the response check passes every other assertion here.
 
-The response profile is not the request profile, and the `response-` cases enforce the difference: `wimse-aud` names the service a request is for and is **forbidden** coming back, while `wimse-req-nonce` is required on every signed response. The rest — `created`, `expires`, `nonce`, `tag`, and the ban on `keyid` and `alg` — match the request side. Each case is a genuinely valid signature, so an implementation that verifies responses without applying the profile accepts all eight.
+The response profile is not the request profile, and the `response-` cases enforce the difference: `wimse-aud` names the service a request is for and is **forbidden** coming back, while `wimse-req-nonce` is required on every signed response. The rest — `created`, `expires`, `nonce`, `tag`, and the ban on `keyid` and `alg` — match the request side. Each case is a genuinely valid signature, so an implementation that verifies responses without applying the profile accepts all of them.
 
 The `authority` pair answers a question that has come up twice on the WIMSE list. `@authority` is not in the set Section 3 mandates, so `authority-rewritten-outside-the-covered-set` rewrites the host and must **still verify** — `wimse-aud` names the service a request is for, not where it was routed. Its pair carries a signature that does cover `@authority`, and the same rewrite then fails. Cover it if you need the host bound.
 
 The `tampered-body` case is deliberately not a signature failure. The signature covers the `Content-Digest` **header string**, which is untouched, so the signature still verifies — the body is caught by the digest check alone. An implementation that only verifies signatures and never re-hashes the body will accept a swapped payload.
 
-The six profile cases (`forbidden-alg-parameter`, `forbidden-keyid-parameter`, `missing-nonce`, `missing-expires`, `missing-wimse-aud`, `wrong-tag`) each carry their own `signature_input` and `signature`, and each one is a genuinely valid signature. What must reject them is the profile rule, not a broken signature — an implementation that verifies the signature and stops will accept all six.
+The profile cases (`forbidden-alg-parameter`, `forbidden-keyid-parameter`, `missing-nonce`, `missing-created`, `missing-expires`, `missing-wimse-aud`, `wrong-tag`, `missing-tag`) each carry their own `signature_input` and `signature`, and each one is a genuinely valid signature. What must reject them is the profile rule, not a broken signature — an implementation that verifies the signature and stops will accept all of them.
 
 ### `mtls`
 
