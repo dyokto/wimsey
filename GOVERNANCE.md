@@ -1,8 +1,7 @@
 # Governance
 
-`wimsey` is an open, vendor-neutral project. This document describes how it is
-run. It is intentionally lightweight while the project is young and will grow
-toward the CNCF project governance expectations as the maintainer base widens.
+`wimsey` is an open, vendor-neutral project. Its governance is lightweight while
+there is one maintainer, and will be extended as more join.
 
 ## Roles
 

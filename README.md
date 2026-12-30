@@ -123,7 +123,6 @@ The [conformance vectors](conformance/README.md) cover these revisions:
 - [Quick start](docs/quickstart.md): install, then issue a WIT and see its proof refused and accepted.
 - [Roadmap](ROADMAP.md)
 - [Spec map](SPEC-MAP.md): the pinned IETF draft revisions per crate.
-- [CNCF Sandbox readiness](docs/cncf-sandbox.md): criteria checklist and draft application.
 - [Conformance vectors](conformance/README.md): the cross-implementation vector format.
 - [Implementation status](docs/implementation-status.md): the RFC 7942 entries for the WIMSE drafts.
 - [Fuzzing](fuzz/README.md): the parser fuzz targets and how to run them.

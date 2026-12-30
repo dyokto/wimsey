@@ -2,7 +2,7 @@
 
 [RFC 7942](https://www.rfc-editor.org/rfc/rfc7942) asks Internet-Drafts to carry an "Implementation Status" section listing known implementations, so a working group can weigh a document against running code. This file holds `wimsey`'s entries: the two that are published, kept as they were actually merged, and the three that are not.
 
-Keep it current with the code. An entry that overstates coverage is worse than no entry, because it is published in a document the WG uses to make decisions. Nobody upstream sends a reminder when an entry goes stale, so re-read the entries whenever a draft revises; `scripts/check-draft-revisions.sh` reports when that has happened.
+Keep it current with the code. An entry must not overstate coverage, because it is published in a document the WG uses to make decisions. Nobody upstream sends a reminder when an entry goes stale, so re-read the entries whenever a draft revises; `scripts/check-draft-revisions.sh` reports when that has happened.
 
 ## Where the entries go
 
@@ -18,7 +18,7 @@ The drafts are kramdown-rfc markdown. Four of the five live in one repository:
 
 Two things to know before opening a pull request:
 
-- Contributing to these repositories makes the text an IETF Contribution under BCP 78 and 79 — their `CONTRIBUTING.md` says so explicitly. It is not the same as a normal open-source pull request. Neither repository asks for a DCO sign-off.
+- Contributing to these repositories makes the text an IETF Contribution under BCP 78 and 79, as their `CONTRIBUTING.md` says. Neither repository asks for a DCO sign-off.
 - The `Contact:` line is published on a permanently archived page. The two published entries use a link to the GitHub profile rather than an email address; keep the rest consistent with that.
 
 ## Published entries
@@ -46,7 +46,7 @@ The date was refreshed in [#309](https://github.com/ietf-wg-wimse/draft-ietf-wim
 
 ### `draft-ietf-wimse-workload-creds`
 
-Note that this document's entries carry neither `License` nor `Last updated` — none of the four do, so wimsey's follows the file rather than the other document.
+Note that this document's entries carry neither `License` nor `Last updated`. None of the four do, so wimsey's omits them too.
 
 ```markdown
 wimsey
@@ -64,7 +64,7 @@ wimsey
 
 None of these three documents has an Implementation Status section, so an entry means adding the [section boilerplate](#section-boilerplate) too.
 
-That is not always wanted. Adding the section to the WPT draft drew a preference against having one at all ([s2s#310](https://github.com/ietf-wg-wimse/draft-ietf-wimse-s2s-protocol/pull/310)), so that proposal and the matching one for mutual TLS were withdrawn. Ask before proposing a section again; the entries below stay ready for the day a document grows one. [identifier#98](https://github.com/ietf-wg-wimse/draft-ietf-wimse-identifier/pull/98) was closed by the editor because the document is past WGLC; in the closing comment the editor said they would ask the chairs to cite the implementation in the shepherd write-up instead.
+That is not always wanted. Adding the section to the WPT draft drew a preference against having one at all ([s2s#310](https://github.com/ietf-wg-wimse/draft-ietf-wimse-s2s-protocol/pull/310)), so that proposal and the matching one for mutual TLS were withdrawn. Ask before proposing a section again; the entries below are kept in case a document adds one. [identifier#98](https://github.com/ietf-wg-wimse/draft-ietf-wimse-identifier/pull/98) was closed by the editor because the document is past WGLC; in the closing comment the editor said they would ask the chairs to cite the implementation in the shepherd write-up instead.
 
 ### `draft-ietf-wimse-wpt`
 
@@ -141,9 +141,9 @@ This document will not get the section (see above). The entry is kept as the sou
 
 The published entries compress this into a few words. `workload-creds` verified against the code on 2026-09-08; `http-signature` re-verified against -08 on 2026-10-22 and against -09 on 2026-12-05 (-09 changed nothing the entry claims; the published `Coverage` line still names -08).
 
-**`http-signature` — "WIT, HTTP Message Signatures, signed responses".** The Section 3 profile of -09 for both requests and responses, with `Ed25519` and `ES256`. Requests: the mandatory covered components (`@method`, `@path`, `@query` and the listed headers, or `@method` and `@authority` on a `CONNECT`, which rejects `@path` and `@query`), `created`/`expires`/`nonce`/`tag`, `wimse-aud` matched by Simple String Comparison against any of the recipient's configured audiences, and rejection of the forbidden `keyid` and `alg` parameters. The WIMSE signature is selected by its `tag` rather than its label, alongside any signature an intermediary adds, and two carrying the tag are rejected. Responses: `@status`, `@method;req`/`@path;req`/`@query;req` (`@authority;req` for a `CONNECT`), `wimse-req-nonce` on every signed response, and a response profile in which `wimse-aud` is forbidden. `wimse-sign-response` serializes as a bare Boolean. Replay detection is left to the caller; the implementation checks that a `nonce` is present but does not remember the ones it has seen. Cross-implementation test vectors, whose negative cases each name the reason the input must be rejected, are published at <https://github.com/dyokto/wimsey/tree/main/conformance>; Yaron Sheffer ran the -07 (`wimse-conformance/v6`) vectors against his own RFC 9421 implementation and reported that they pass; the cases -08 added have not yet been run by another implementation.
+**`http-signature`: "WIT, HTTP Message Signatures, signed responses".** The Section 3 profile of -09 for both requests and responses, with `Ed25519` and `ES256`. Requests: the mandatory covered components (`@method`, `@path`, `@query` and the listed headers, or `@method` and `@authority` on a `CONNECT`, which rejects `@path` and `@query`), `created`/`expires`/`nonce`/`tag`, `wimse-aud` matched by Simple String Comparison against any of the recipient's configured audiences, and rejection of the forbidden `keyid` and `alg` parameters. The WIMSE signature is selected by its `tag` rather than its label, alongside any signature an intermediary adds, and two carrying the tag are rejected. Responses: `@status`, `@method;req`/`@path;req`/`@query;req` (`@authority;req` for a `CONNECT`), `wimse-req-nonce` on every signed response, and a response profile in which `wimse-aud` is forbidden. `wimse-sign-response` serializes as a bare Boolean. Replay detection is left to the caller; the implementation checks that a `nonce` is present but does not remember the ones it has seen. Cross-implementation test vectors, whose negative cases each name the reason the input must be rejected, are published at <https://github.com/dyokto/wimsey/tree/main/conformance>; Yaron Sheffer ran the -07 (`wimse-conformance/v6`) vectors against his own RFC 9421 implementation and reported that they pass; the cases -08 added have not yet been run by another implementation.
 
-**`workload-creds` — "WIT, Workload Identity Certificate".** WIT issuance and verification with the mandatory `sub`, `exp` and `cnf` claims, the optional `iss`, `iat` and `jti`, and the required `alg` member inside the `cnf` JWK, which is enforced as the algorithm the proof must use. Both `Ed25519` and `ES256`, in any combination — an Ed25519 issuer with an ES256 confirmation key is exercised by a conformance vector — with the deprecated `EdDSA` identifier still accepted. WIC issuance and verification with the identifier in a URI SAN, under either algorithm. Selecting the trust anchor from the trust domain of `sub` (Section 3) is left to the caller, which is recorded in `SPEC-MAP.md`; verification takes the issuer key as an argument, so anchor material can never be resolved from the token's own `iss`.
+**`workload-creds`: "WIT, Workload Identity Certificate".** WIT issuance and verification with the mandatory `sub`, `exp` and `cnf` claims, the optional `iss`, `iat` and `jti`, and the required `alg` member inside the `cnf` JWK, which is enforced as the algorithm the proof must use. Both `Ed25519` and `ES256`, in any combination (a conformance vector exercises an Ed25519 issuer with an ES256 confirmation key), with the deprecated `EdDSA` identifier still accepted. WIC issuance and verification with the identifier in a URI SAN, under either algorithm. Selecting the trust anchor from the trust domain of `sub` (Section 3) is left to the caller, which is recorded in `SPEC-MAP.md`; verification takes the issuer key as an argument, so anchor material can never be resolved from the token's own `iss`.
 
 ## Section boilerplate
 

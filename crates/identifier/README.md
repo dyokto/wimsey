@@ -1,8 +1,6 @@
 # wimsey-identifier
 
-**The WIMSE workload identifier URI.**
-
-Parses and validates the workload identifier URI that every other WIMSE
+Parses and validates the WIMSE workload identifier URI that every other WIMSE
 credential carries: `spiffe://<trust-domain>/<path>` as defined by SPIFFE, and
 `wimse://<trust-domain>/<path>` as defined in Section 4.4 of the identifier
 draft.
@@ -17,10 +15,10 @@ assert_eq!(id.origin(), "wimse://trust.example.com");
 # Ok::<(), wimsey_identifier::ParseError>(())
 ```
 
-The draft tells consumers to compare *complete* URIs after RFC 3986
+The draft tells consumers to compare complete URIs after RFC 3986
 normalization. Rather than normalizing, this crate refuses the spellings
-normalization would rewrite — an uppercase trust domain and a percent-escape
-that is lowercase or encodes an unreserved character — so an accepted
+normalization would rewrite (an uppercase trust domain, and a percent-escape
+that is lowercase or encodes an unreserved character), so an accepted
 identifier is already in normal form and compares byte for byte. It also
 enforces the draft's own rules: a non-empty path (a bare trust domain is an
 origin, not an identifier), no `.` or `..` segment, and an internationalized

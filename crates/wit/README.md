@@ -1,8 +1,6 @@
 # wimsey-wit
 
-**The WIMSE Workload Identity Token.**
-
-Issues and verifies the Workload Identity Token: a JWT with JOSE header
+Issues and verifies the WIMSE Workload Identity Token (WIT): a JWT with JOSE header
 `typ: wit+jwt`, signed by an identity server, carrying the workload's identifier
 in `sub` and a proof-of-possession public key in `cnf`.
 
@@ -22,7 +20,7 @@ let verified = verify(&token, &issuer_key.verifying_key(), &Validation::at(1_700
 ```
 
 A WIT is never a bearer token. The holder must prove possession of the key in
-`cnf` on every use — with `wimsey-wpt`, `wimsey-httpsig`, or mTLS — and the
+`cnf` on every use, with `wimsey-wpt`, `wimsey-httpsig` or mTLS, and the
 `alg` member inside that `cnf` JWK pins the algorithm the proof must use.
 
 Part of [`wimsey`](https://github.com/dyokto/wimsey), a vendor-neutral reference
