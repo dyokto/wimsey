@@ -23,7 +23,7 @@ cargo run -p wimsey-issuer             # runs the experimental HTTP issuer
 ```
 
 CI (`.github/workflows/ci.yml`) gates on: fmt, clippy (`-D warnings`), tests, doctests,
-`cargo-deny`, the conformance suite, conformance-vector freshness, and a DCO sign-off check on
+the end-to-end demo, `cargo-deny`, a short fuzz run, the conformance suite, conformance-vector freshness, and a DCO sign-off check on
 every PR commit.
 
 ## Non-negotiable invariants
@@ -86,6 +86,7 @@ A Rust workspace; each protocol element is one crate, layered by dependency:
 
 - **`wimsey-identifier`** — the workload identifier URI (`spiffe://<trust-domain>/<path>`),
   SPIFFE-ID-compatible. The leaf dependency the token/cert crates build on.
+- **`wimsey-jose`** — the keys, JWK and `Ed25519`/`ES256` signatures the credential crates share.
 - **`wimsey-wit`** — Workload Identity Token: a JWT (`typ: wit+jwt`) signed by an *issuer*,
   carrying the identifier in `sub` and a proof-of-possession public key in `cnf`.
 - **`wimsey-wpt`** — Workload Proof Token (`typ: wpt+jwt`): short-lived, signed by the
@@ -99,10 +100,11 @@ A Rust workspace; each protocol element is one crate, layered by dependency:
   an X.509 client cert (X.509-SVID shape) with the identifier in a URI SAN, signed by a workload
   CA. `verify` intentionally checks only the *directly provided* CA — chain building is the
   caller's job; rustls wiring is left to the caller.
-- **`wimsey-cli`** (`wimsey` binary) — subcommands `key`, `wit`, `wpt`, `httpsig`.
+- **`wimsey-cli`** (`wimsey` binary) — subcommands `key`, `wit`, `wpt`, `wic`, `httpsig`.
 - **`wimsey-conformance`** (`wimsey-conformance` binary) — generates and runs the
   cross-implementation vectors under `conformance/`. Not a protocol element; the harness that
   makes the vectors a contract other implementations can hold this one to.
+- **`wimsey-demo`** — the end-to-end demo: two services and a middlebox. CI runs it.
 - **`wimsey-issuer`** — an **experimental** axum HTTP issuer: `POST /wit`, `GET /jwks`,
   `GET /healthz`. Binds `127.0.0.1` by default (not `0.0.0.0`) and warns loudly on ephemeral
   keys / no attestation. Reference/experimentation scope only.
