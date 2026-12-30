@@ -14,7 +14,7 @@ Determine the bump from the [Conventional Commits](https://www.conventionalcommi
 
 > A dependency bump is a breaking change if that dependency's types are part of our public API.
 
-`wimsey-wit`, `wimsey-wpt` and `wimsey-httpsig` each carry `pub use ed25519_dalek::{SigningKey, VerifyingKey}`. Bumping `ed25519-dalek` across a major therefore breaks every caller holding the old version's keys, even though no line of our own code changed. That is what made 0.2.0 a minor release out of ten commits that were all `deps:` and `ci:`.
+That is why 0.2.0 was a minor release: `wimsey-wit`, `wimsey-wpt` and `wimsey-httpsig` re-exported the key types of `ed25519-dalek`, which went from 2.2 to 3.0. The key types now come from `wimsey-jose`, which wraps `ed25519-dalek` and `p256` without exposing their types. Third-party types that are still public are in the error enums: `base64::DecodeError` and `serde_json::Error` in `wimsey-wit` and `wimsey-wpt`, and `rcgen::Error` in `wimsey-mtls`.
 
 ## Cutting a release
 
@@ -65,6 +65,7 @@ Pushing the tag is the trigger; everything after it is automated, including the 
 | `build` | Builds `wimsey` natively for four targets: x86-64 and arm64 Linux, x86-64 and Apple-silicon macOS |
 | `publish` | SPDX SBOM, `SHA256SUMS`, a cosign keyless Sigstore bundle for every asset, SLSA build provenance for the tarballs, then creates the release and uploads it all |
 | `crates-io` | Publishes the workspace to crates.io, only if `publish` succeeded |
+| `homebrew` | Writes the formula to `kanywst/homebrew-tap` with the checksums of the published archives, only if `publish` succeeded; needs the `HOMEBREW_TAP_GITHUB_TOKEN` secret |
 
 The guard exists because the failure it prevents is silent: a tag that says `v0.3.0` on a tree that still says `0.2.0` produces a release whose binaries report the wrong version, and nobody notices until someone files a confusing bug.
 
@@ -84,7 +85,7 @@ The repository moved from `kanywst/wimsey` to `dyokto/wimsey` after v0.10.1. The
 
 | Releases | cosign `--certificate-identity` | `gh attestation verify` |
 | --- | --- | --- |
-| up to and including v0.10.1 | `https://github.com/kanywst/wimsey/.github/workflows/release.yml@refs/tags/<tag>` | `--repo kanywst/wimsey` |
+| up to and including v0.10.1 | `https://github.com/kanywst/wimsey/.github/workflows/release.yml@refs/tags/<tag>` | `--owner kanywst --signer-repo kanywst/wimsey` |
 | after v0.10.1 | `https://github.com/dyokto/wimsey/.github/workflows/release.yml@refs/tags/<tag>` | `--repo dyokto/wimsey` |
 
 The release notes of each version already name the identity it was signed under. GitHub redirects the old download URLs, but it does not rewrite the certificates, so an old asset checked against the new identity fails to verify.
@@ -93,8 +94,8 @@ The release notes of each version already name the identity it was signed under.
 
 **Version bumping and the changelog.** The obvious candidates are [release-please](https://github.com/googleapis/release-please) and [release-plz](https://release-plz.dev/), and both are a poor fit as things stand:
 
-- This workspace sets the version once in `[workspace.package]` and inherits it everywhere with `version.workspace = true`. Neither tool's handling of that inheritance is something to take on faith — release-please's `cargo-workspace` plugin is built around per-crate `version` fields, and release-plz derives the next version by comparing against what is published on crates.io, which this project is not.
-- The manual work is one line in `Cargo.toml` and a changelog section, a few times a year. The automation would carry more configuration surface and more failure modes than the thing it replaces.
+- This workspace sets the version once in `[workspace.package]` and inherits it everywhere with `version.workspace = true`. release-please's `cargo-workspace` plugin is built around per-crate `version` fields, and neither tool has been tried against the inherited version here.
+- The manual work is one line in `Cargo.toml` and a changelog section per release. The automation would carry more configuration surface and more failure modes than the thing it replaces.
 
 This is worth revisiting — but by trialling one of them on a branch and watching what it does to the root manifest, not by adopting it and finding out during a release.
 
