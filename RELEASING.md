@@ -93,7 +93,7 @@ The release notes of each version already name the identity it was signed under.
 Version bumping and the changelog are manual. The candidates for automating them are [release-please](https://github.com/googleapis/release-please) and [release-plz](https://release-plz.dev/), and both are a poor fit for now:
 
 - This workspace sets the version once in `[workspace.package]` and inherits it everywhere with `version.workspace = true`. release-please's `cargo-workspace` plugin is built around per-crate `version` fields, and neither tool has been tried against the inherited version here.
-- The manual work is one line in `Cargo.toml` and a changelog section per release. The automation would need more configuration than the work it replaces.
+- The manual work is the version entries in the root `Cargo.toml` and a changelog section per release. The automation would need more configuration than the work it replaces.
 
 Before adopting one, try it on a branch and check what it does to the root manifest.
 
@@ -125,7 +125,7 @@ Three things have to be set up once:
   Also scope the token to the `wimsey-*` crates. That limits which crates it can touch and does not replace the two permissions.
 - A `crates-io` environment with a required reviewer, under Settings → Environments. The job names that environment, so with the rule a person has to approve the publish. Without the rule the job runs unattended.
 
-crates.io rate-limits the creation of new crates, so a release that adds several can stop partway with a `429`. The job therefore asks the index which versions already exist and passes the rest to `--exclude`, because `cargo publish --workspace` will otherwise try to re-upload what it already sent and fail on the first one.
+crates.io rate-limits the creation of new crates, so a release that adds several can stop partway with a `429`. The job therefore asks the index which versions already exist and passes those crates to `--exclude`, because `cargo publish --workspace` will otherwise try to re-upload what it already sent and fail on the first one.
 
 So an interrupted release is finished by re-running the job, once the retry time in the `429` has passed:
 
