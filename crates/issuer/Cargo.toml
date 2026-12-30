@@ -1,6 +1,6 @@
 [package]
 name = "wimsey-issuer"
-description = "Experimental WIMSE credential issuer with a SPIFFE Workload API shim."
+description = "Experimental WIMSE credential issuer."
 readme = "README.md"
 # Held back from crates.io deliberately. This issuer performs no workload
 # attestation at all — it mints a WIT for anyone who asks — so publishing it

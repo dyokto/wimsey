@@ -11,7 +11,7 @@ export default {
     'wimsey issues and verifies Workload Identity Tokens, binds them to a request with a Workload Proof Token, an RFC 9421 HTTP signature or an mTLS client certificate, and records cross-implementation conformance vectors with the reason each negative case must be rejected. Each crate pins one Internet-Draft revision. It is not a workload identity platform: for production, use SPIRE.',
   facts: ['Rust', 'library crates + one CLI', 'Ed25519 and ES256', 'Apache-2.0'],
   status: {
-    label: 'Pre-alpha (v0.10.1).',
+    label: 'Pre-alpha.',
     text: 'The specs are Internet-Drafts, and each crate pins a draft revision listed in the spec map. Not production-ready.',
   },
   primaryDoc: { slug: 'spec-map', label: 'Spec map' },
