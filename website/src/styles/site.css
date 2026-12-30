@@ -1,0 +1,31 @@
+/* wimsey only. The accent is the plum of the cat's armchair, #6B3A7A, lightened
+   on dark pages until links pass 4.5:1. Dark pages use the mark's dark plum. */
+:root {
+  --sl-color-accent-low: #33203b;
+  --sl-color-accent: #d3a5e2;
+  --sl-color-accent-high: #eedcf5;
+  --sl-color-gray-5: #41304a;
+  --sl-color-gray-6: #21152a;
+  --sl-color-black: #130b18;
+
+  --dy-accent: #d3a5e2;
+  --dy-accent-ink: #d3a5e2;
+  --dy-on-accent: #130b18;
+  --dy-rule: #33243b;
+  --dy-panel: #1a1020;
+}
+
+:root[data-theme='light'] {
+  --sl-color-accent-low: #f3e8f6;
+  --sl-color-accent: #6b3a7a;
+  --sl-color-accent-high: #46234f;
+  --sl-color-gray-5: #cdd4d9;
+  --sl-color-gray-6: #eef1f3;
+  --sl-color-black: #ffffff;
+
+  --dy-accent: #6b3a7a;
+  --dy-accent-ink: #6b3a7a;
+  --dy-on-accent: #ffffff;
+  --dy-rule: #e2e7ea;
+  --dy-panel: #f7f8fa;
+}
