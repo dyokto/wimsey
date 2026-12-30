@@ -1,18 +1,14 @@
 # wimsey-jose
 
-**The keys and signatures the WIMSE credential formats share.**
-
-WIT, WPT and the HTTP-signature binding all need the same two things: a key that
-can sign or verify, and a JWK to carry the public half in. This crate holds them
-once, so the three cannot drift apart and so that adding an algorithm is one
-change rather than three.
+The signing keys, verifying keys and JWKs shared by the WIT, WPT and
+HTTP-signature crates of `wimsey`.
 
 Two signature schemes are supported. Ed25519 is what this workspace prefers,
 under its fully-specified identifier `Ed25519` (RFC 9864); the deprecated
 `EdDSA` is still accepted, and a key remembers which of the two it was
 published under. `ES256` is here because Section 5.1 of
-`draft-ietf-wimse-workload-creds` requires it of general-purpose implementations
-— it is also the practical interop baseline.
+`draft-ietf-wimse-workload-creds` requires it of general-purpose
+implementations.
 
 ```rust
 use wimsey_jose::{Algorithm, Jwk, SigningKey};
@@ -27,11 +23,10 @@ assert_eq!(jwk.to_verifying_key()?, key.verifying_key());
 
 ## Both algorithms are deterministic
 
-Ed25519 is deterministic by construction. ECDSA normally is not — it draws a
-random nonce — but the RFC 6979 derivation used here computes that nonce from the
-key and the message instead. Signing the same input twice produces the same bytes
-under either algorithm, which is what makes byte-exact conformance vectors
-possible at all.
+Ed25519 is deterministic by construction. ECDSA normally draws a random nonce;
+here the nonce is derived from the key and the message per RFC 6979. Signing the
+same input twice produces the same bytes under either algorithm, so the
+conformance vectors can record signatures.
 
 ## `alg` decides, the key type follows
 
@@ -39,9 +34,9 @@ possible at all.
 and `crv` to agree with it. Reading the key type first and treating `alg` as a
 hint would let a token name one algorithm and be verified under another.
 
-The three algorithm families a proof of possession may never use — `none`,
-symmetric, and encryption — are rejected as spec violations, distinct from an
-algorithm that is merely not implemented here.
+The algorithms a proof of possession may never use (`none`, symmetric and
+encryption algorithms) are rejected with a different error from an algorithm that
+is not implemented here.
 
 Part of [`wimsey`](https://github.com/dyokto/wimsey), a vendor-neutral reference
 implementation of the IETF

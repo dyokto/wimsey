@@ -1,8 +1,7 @@
 # wimsey-mtls
 
-**The WIMSE mutual-TLS binding.**
-
-Issues and verifies the Workload Identity Certificate: an X.509 client
+The WIMSE mutual-TLS binding. Issues and verifies the Workload Identity
+Certificate (WIC): an X.509 client
 certificate in the X.509-SVID shape, carrying the workload identifier in a URI
 subjectAltName and signed by a workload CA.
 
@@ -20,19 +19,18 @@ let presented = verify(&wic, ca.certificate_der(), now)?;
 ```
 
 `issue` takes a public key, and there is no API here that returns a private one.
-The workload keeps its own key, which is the custody model SPIFFE uses and what
-stops a compromised CA from impersonating a workload it already certified — such
-a CA can mint new certificates, but it cannot sign as an existing one.
+The workload keeps its own key, as in SPIFFE. A compromised CA can mint new
+certificates, but it cannot sign with the key of a workload it already certified.
 
-A CA is loaded from a key you keep rather than conjured per process, so the same
-key always yields the same CA certificate and a restart does not silently
-invalidate every peer's trust anchor. Every certificate takes an explicit
+A CA is loaded from a key you keep. The same key and validity window always
+yield the same CA certificate, so a restart does not invalidate every peer's
+trust anchor. Every certificate takes an explicit
 validity window, including the CA's own; the underlying default would run to the
 year 4096.
 
-`verify` deliberately checks only the CA it is handed. Chain building is the
-caller's job, and so is wiring the certificate into a TLS stack — this crate
-does not depend on rustls, and does not choose one for you.
+`verify` checks only the CA it is handed. Chain building is the caller's job, and
+so is wiring the certificate into a TLS stack; this crate does not depend on
+rustls.
 
 Part of [`wimsey`](https://github.com/dyokto/wimsey), a vendor-neutral reference
 implementation of the IETF [WIMSE](https://datatracker.ietf.org/wg/wimse/about/)

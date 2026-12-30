@@ -1,11 +1,8 @@
 # wimsey-issuer
 
-**An experimental HTTP issuer for WIMSE credentials.**
-
-> **Experimental.** Reference and experimentation scope only. It binds
-> `127.0.0.1` by default, warns loudly about ephemeral keys, and performs **no
-> workload attestation** — it will issue a WIT to anyone who asks. Do not put it
-> in front of anything that matters.
+> **Experimental.** This issuer performs **no workload attestation** and will
+> issue a WIT to anyone who asks. It binds `127.0.0.1` by default and logs a
+> warning when it uses an ephemeral key. Do not expose it to untrusted callers.
 
 A small axum service that issues Workload Identity Tokens: `POST /wit`,
 `GET /jwks`, `GET /healthz`.
@@ -14,9 +11,8 @@ A small axum service that issues Workload Identity Tokens: `POST /wit`,
 cargo run -p wimsey-issuer
 ```
 
-It exists to exercise the protocol end to end. For real workload identity —
-attestation, key management, rotation — use a platform built for it, such as
-SPIRE.
+It exists to exercise the protocol end to end. If you need attestation, key
+management and rotation, use a workload identity platform such as SPIRE.
 
 Part of [`wimsey`](https://github.com/dyokto/wimsey), a vendor-neutral reference
 implementation of the IETF [WIMSE](https://datatracker.ietf.org/wg/wimse/about/)

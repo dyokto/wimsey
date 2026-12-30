@@ -1,9 +1,7 @@
 # wimsey-wpt
 
-**The WIMSE Workload Proof Token.**
-
-Issues and verifies the Workload Proof Token: a short-lived JWT with
-`typ: wpt+jwt`, signed by the workload's proof-of-possession key — the private
+Issues and verifies the WIMSE Workload Proof Token (WPT): a short-lived JWT with
+`typ: wpt+jwt`, signed by the workload's proof-of-possession key, the private
 half of the key its WIT names in `cnf`.
 
 A proof is bound to one WIT and one audience. `wth` is
@@ -34,10 +32,9 @@ verify(received, &pop_key.verifying_key(),
        &Validation::new(1_700_000_000, "https://service.example/transfer", wit))?;
 ```
 
-This is a stateless primitive: it does not track `jti`, so single-use replay
-detection is the recipient's job. It is also not an HTTP server: answering a
-rejected proof with `401` and `WWW-Authenticate: WPT` (`scheme::CHALLENGE`) is
-the HTTP stack's.
+The crate is stateless and does not track `jti`, so single-use replay detection
+is the recipient's job. Answering a rejected proof with `401` and
+`WWW-Authenticate: WPT` (`scheme::CHALLENGE`) is left to the HTTP stack.
 
 Part of [`wimsey`](https://github.com/dyokto/wimsey), a vendor-neutral reference
 implementation of the IETF [WIMSE](https://datatracker.ietf.org/wg/wimse/about/)
