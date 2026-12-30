@@ -9,6 +9,7 @@ These targets exist to keep that surface honest. They run under [cargo-fuzz](htt
 | Target | What it feeds |
 | --- | --- |
 | `identifier_parse` | `WorkloadIdentifier::parse`, then every accessor, since they slice the stored string by offsets the parser computed |
+| `jwk_parse` | A JWK, then the public key it decodes to |
 | `wit_verify` | A compact JWS as a WIT: base64url segments, a JOSE header, a claim set |
 | `wpt_verify` | A proof, plus the WIT string it is bound to, plus the audience |
 | `wpt_scheme` | An `Authorization` field value as `WPT` credentials, and a request's worth of such fields |
@@ -16,6 +17,8 @@ These targets exist to keep that surface honest. They run under [cargo-fuzz](htt
 | `wic_parse` | DER X.509, both as a presented certificate and as the trust anchor it is checked against |
 
 Nothing is expected to verify. What is being tested is that every rejection is a returned error rather than a panic, an overflow, or a hang.
+
+`jwk_parse` also asserts that a key it decodes survives being re-encoded and decoded again.
 
 `identifier_parse` goes further and asserts round-trip properties on whatever it accepts: the input is returned unmodified, the origin is a prefix, the origin and path partition the identifier, and re-parsing lands in the same place. That last one is what whole-URI comparison depends on, so it is worth having a fuzzer looking for a counter-example rather than only the unit tests.
 
@@ -32,6 +35,8 @@ rustup toolchain install nightly
 
 cargo +nightly fuzz run httpsig_verify
 ```
+
+If the latest nightly fails to build a dependency, use the nightly pinned in `.github/workflows/ci.yml`.
 
 It runs until it finds something or you stop it. To bound it:
 
